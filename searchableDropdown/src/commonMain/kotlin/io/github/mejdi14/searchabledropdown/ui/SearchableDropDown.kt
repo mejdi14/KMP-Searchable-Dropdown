@@ -243,31 +243,30 @@ fun <T : Any> SearchableDropdown(
         }
     }
 
-    if (expanded.value && popupReady.value) {
-
-        if (searchSettings.searchEnabled &&
-            searchSettings.searchLocation == SearchLocation.HEADER
-        ) {
-            HeaderSearchDismissScrims(
-                anchorBounds = anchorBounds.value,
-                onDismiss = { expanded.value = false },
-            )
-        }
-        DropdownContentPopUp(
-            anchorBounds.value,
-            dropdownConfig,
-            expanded,
-            searchSettings,
-            displayedItems,
-            selectedItem,
-            itemContentConfig,
-            selectedItemsList,
-            onMove,
-            searchQuery,
-            rootSize.value.height,
-            openedAbove.value,
+    if (expanded.value && popupReady.value &&
+        searchSettings.searchEnabled &&
+        searchSettings.searchLocation == SearchLocation.HEADER
+    ) {
+        HeaderSearchDismissScrims(
+            anchorBounds = anchorBounds.value,
+            onDismiss = { expanded.value = false },
         )
     }
+    DropdownContentPopUp(
+        anchorBounds.value,
+        dropdownConfig,
+        expanded,
+        searchSettings,
+        displayedItems,
+        selectedItem,
+        itemContentConfig,
+        selectedItemsList,
+        onMove,
+        searchQuery,
+        rootSize.value.height,
+        openedAbove.value,
+        expanded.value && popupReady.value,
+    )
     Spacer(modifier = Modifier.height(10.dp))
 }
 

@@ -73,5 +73,7 @@ data class DropdownConfig<T>(
 
     val dismissOnOutsideTap: Boolean = true,
 
+    val popupAnimation: PopupAnimation = PopupAnimation.None,
+
     val contentContainer: (@Composable (modifier: Modifier, content: @Composable () -> Unit) -> Unit)? = null
 )
