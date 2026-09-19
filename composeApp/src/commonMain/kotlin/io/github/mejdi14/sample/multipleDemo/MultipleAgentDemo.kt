@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
+import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.ToggleIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchInput
@@ -53,7 +54,8 @@ fun MultipleAgentDemo() {
             ),
             searchLocation = SearchLocation.HEADER,
         ),
-        dropdownConfig = DropdownConfig(shape = RoundedCornerShape(18.dp),
+        dropdownConfig = DropdownConfig(
+            popupAnimation = PopupAnimation.Fade(),shape = RoundedCornerShape(18.dp),
             horizontalPadding = 12.dp,
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,

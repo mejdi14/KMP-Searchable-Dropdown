@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
+import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.DropdownShadow
 import io.github.mejdi14.searchabledropdown.data.PopupPlacement
 import io.github.mejdi14.searchabledropdown.data.ToggleIcon
@@ -152,6 +153,7 @@ private fun PlaygroundDropdown(placement: PopupPlacement) {
             ),
         ),
         dropdownConfig = DropdownConfig(
+            popupAnimation = PopupAnimation.Expand(),
             shape = shape,
             fillHeightWhenKeyboardOpen = true,
             headerBackgroundColor = c.surface,

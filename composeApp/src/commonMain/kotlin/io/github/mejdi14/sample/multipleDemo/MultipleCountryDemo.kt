@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import kmp_searchable_dropdown.composeapp.generated.resources.Res
 import kmp_searchable_dropdown.composeapp.generated.resources.expand_less
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
+import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.DropdownShadow
 import io.github.mejdi14.searchabledropdown.data.search.SearchIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchInput
@@ -63,6 +64,7 @@ fun MultipleCountryDemo() {
             searchLocation = SearchLocation.HEADER,
         ),
         dropdownConfig = DropdownConfig(
+            popupAnimation = PopupAnimation.Unfold(),
             shape = paletteShape,
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import kmp_searchable_dropdown.composeapp.generated.resources.Res
 import kmp_searchable_dropdown.composeapp.generated.resources.green_check
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
+import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.ToggleIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchInput
@@ -48,6 +49,7 @@ fun MultiplePeopleDemo() {
             ),
         ),
         dropdownConfig = DropdownConfig(
+            popupAnimation = PopupAnimation.Slide(),
             shape = RoundedCornerShape(18.dp),
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,

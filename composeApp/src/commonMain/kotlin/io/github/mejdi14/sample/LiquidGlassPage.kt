@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import io.github.mejdi14.sample.data.People
 import io.github.mejdi14.sample.data.people
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
+import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.DropdownShadow
 import io.github.mejdi14.searchabledropdown.data.PopupPlacement
 import io.github.mejdi14.searchabledropdown.data.ToggleIcon
@@ -108,6 +109,7 @@ fun LiquidGlassPage(index: String, total: Int) {
                     items = people.take(4),
                     searchSettings = SearchSettings(searchEnabled = false),
                     dropdownConfig = DropdownConfig(
+            popupAnimation = PopupAnimation.Scale(),
                         headerBackgroundColor = Color.Transparent,
                         headerHeight = 44.dp,
                         shape = glassShape,
