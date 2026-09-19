@@ -7,21 +7,30 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -174,6 +183,7 @@ internal fun <T : Any> DropdownItemsList(
         Modifier
     }
 
+    Box(Modifier.fillMaxWidth()) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth().then(reorderModifier),
@@ -220,7 +230,7 @@ internal fun <T : Any> DropdownItemsList(
                     .background(
                         when {
                             isDragging -> dragTint
-                            isSelected -> Color.Gray
+                            isSelected -> dropdownConfig.selectedItemBackgroundColor
                             else -> Color.Transparent
                         }
                     )
@@ -246,6 +256,54 @@ internal fun <T : Any> DropdownItemsList(
                 HorizontalDivider(dropdownConfig.itemSeparator)
             }
         }
+    }
+        if (dropdownConfig.showScrollIndicator) {
+            VerticalScrollIndicator(
+                listState = listState,
+                color = dropdownConfig.scrollIndicatorColor,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VerticalScrollIndicator(
+    listState: LazyListState,
+    color: Color,
+    modifier: Modifier,
+) {
+    val metrics by remember(listState) {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val total = info.totalItemsCount
+            val visible = info.visibleItemsInfo
+            if (total == 0 || visible.isEmpty()) return@derivedStateOf null
+            val avg = visible.sumOf { it.size }.toFloat() / visible.size
+            val viewport = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+            val content = avg * total
+            if (viewport <= 0f || content <= viewport) return@derivedStateOf null
+            val scrolled = listState.firstVisibleItemIndex * avg + listState.firstVisibleItemScrollOffset
+            val heightFrac = (viewport / content).coerceIn(0.08f, 1f)
+            val topFrac = (scrolled / content).coerceIn(0f, 1f - heightFrac)
+            topFrac to heightFrac
+        }
+    }
+    val bar = metrics ?: return
+    val (topFrac, heightFrac) = bar
+    Column(modifier = modifier.width(4.dp)) {
+        Spacer(Modifier.weight(topFrac.coerceAtLeast(0.0001f)))
+        Box(
+            Modifier
+                .weight(heightFrac)
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(color),
+        )
+        Spacer(Modifier.weight((1f - topFrac - heightFrac).coerceAtLeast(0.0001f)))
     }
 }
 

@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.github.mejdi14.searchabledropdown.data.listener.DropdownActionListener
 import io.github.mejdi14.searchabledropdown.data.listener.defaultDropdownActionListener
@@ -34,8 +37,13 @@ data class DropdownConfig<T>(
     val separationSpace: Int = 20,
     val popupPlacement: PopupPlacement = PopupPlacement.AUTO,
     val autoScrollToFit: Boolean = true,
+    val fillHeightWhenKeyboardOpen: Boolean = false,
     val toggleIcon: ToggleIcon = ToggleIcon(),
     val itemSeparator: DropdownItemSeparator = DropdownItemSeparator(),
+    val showScrollIndicator: Boolean = true,
+    val scrollIndicatorColor: Color = Color(0x66888888),
+    val borderBrush: Brush? = null,
+    val borderWidth: Dp = 1.dp,
     val emptySearchPlaceholder: @Composable () -> Unit = {
         EmptySearchPlaceholder()
     },
@@ -53,5 +61,17 @@ data class DropdownConfig<T>(
 
     val reorderKey: (T) -> Any = { it.hashCode() },
 
-    val onReorder: (List<T>) -> Unit = {}
+    val onReorder: (List<T>) -> Unit = {},
+
+    val popupWidth: Dp? = null,
+
+    val popupHorizontalAlignment: Alignment.Horizontal = Alignment.Start,
+
+    val popupOffset: DpOffset = DpOffset.Zero,
+
+    val selectedItemBackgroundColor: Color = Color.Gray,
+
+    val dismissOnOutsideTap: Boolean = true,
+
+    val contentContainer: (@Composable (modifier: Modifier, content: @Composable () -> Unit) -> Unit)? = null
 )

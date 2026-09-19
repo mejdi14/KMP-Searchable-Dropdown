@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,7 +106,7 @@ fun App() {
 
 @Composable
 private fun DemoPager(dark: Boolean, onToggleTheme: () -> Unit) {
-    val pageCount = demoPages.size + 1
+    val pageCount = demoPages.size + 3
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
 
@@ -125,10 +124,19 @@ private fun DemoPager(dark: Boolean, onToggleTheme: () -> Unit) {
                 .weight(1f)
                 .fillMaxWidth(),
         ) { page ->
-            if (page < demoPages.size) {
-                DemoPage(demoPages[page], total = pageCount)
-            } else {
-                PlaygroundPage(
+            when (page) {
+                in demoPages.indices -> DemoPage(demoPages[page], total = pageCount)
+                demoPages.size -> PlaygroundPage(
+                    index = (demoPages.size + 1).toString().padStart(2, '0'),
+                    total = pageCount,
+                )
+                demoPages.size + 1 -> ProfileMenuPage(
+                    index = (demoPages.size + 2).toString().padStart(2, '0'),
+                    total = pageCount,
+                    dark = dark,
+                    onToggleTheme = onToggleTheme,
+                )
+                else -> LiquidGlassPage(
                     index = pageCount.toString().padStart(2, '0'),
                     total = pageCount,
                 )
@@ -263,11 +271,11 @@ private fun PagerFooter(count: Int, current: Int, onSelect: (Int) -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Swipe to explore what the component can do.",
+            text = "SWIPE TO EXPLORE",
             color = colors.muted,
-            fontFamily = FontFamily.Serif,
-            fontStyle = FontStyle.Italic,
-            fontSize = 13.sp,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+            letterSpacing = 3.sp,
         )
     }
 }

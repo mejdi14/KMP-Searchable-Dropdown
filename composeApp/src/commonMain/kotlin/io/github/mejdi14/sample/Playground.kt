@@ -41,7 +41,10 @@ import io.github.mejdi14.searchabledropdown.data.ToggleIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchInput
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
+import io.github.mejdi14.searchabledropdown.data.enum.DefaultSelectorPosition
+import io.github.mejdi14.searchabledropdown.data.selection.CheckboxParams
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
+import io.github.mejdi14.searchabledropdown.ui.item.MultipleItemOptions
 import io.github.mejdi14.searchabledropdown.ui.SearchableDropdown
 import io.github.mejdi14.sample.data.Country
 import io.github.mejdi14.sample.data.countries
@@ -150,6 +153,7 @@ private fun PlaygroundDropdown(placement: PopupPlacement) {
         ),
         dropdownConfig = DropdownConfig(
             shape = shape,
+            fillHeightWhenKeyboardOpen = true,
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,
             dropdownShadow = DropdownShadow(elevation = 8.dp, shape = shape),
@@ -167,17 +171,10 @@ private fun PlaygroundDropdown(placement: PopupPlacement) {
             },
         ),
         itemContentConfig = MultipleItemContentConfig.Custom(
-            content = { country, isSelected, listener ->
+            content = { country, _, _ ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            if (isSelected) listener.onDeselect(country) else listener.onSelect(country)
-                        }
                         .padding(vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -193,11 +190,19 @@ private fun PlaygroundDropdown(placement: PopupPlacement) {
                         fontSize = 16.sp,
                         modifier = Modifier.weight(1f),
                     )
-                    if (isSelected) {
-                        Text("✓", color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
                 }
             },
+            options = MultipleItemOptions(
+                useDefaultSelector = true,
+                defaultSelectorPosition = DefaultSelectorPosition.START,
+                defaultCheckboxParams = CheckboxParams(
+                    checkedColor = c.accent,
+                    uncheckedColor = c.outline,
+                    checkmarkColor = Color.White,
+                    size = 22.dp,
+                ),
+                selectedBackgroundColor = c.accentSoft,
+            ),
             header = { country, _, removeItemListener ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

@@ -3,6 +3,7 @@ package io.github.mejdi14.searchabledropdown.ui
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -78,39 +79,43 @@ fun <T : Any> SearchableDropdown(
         derivedStateOf { imeInsets.getBottom(density) > 0 }
     }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val popupReady = remember { mutableStateOf(false) }
+    val openedAbove = remember { mutableStateOf(false) }
 
     LaunchedEffect(expanded.value, keyboardOpen) {
-        if (!expanded.value || !dropdownConfig.autoScrollToFit) return@LaunchedEffect
+        if (!expanded.value) {
+            popupReady.value = false
+            return@LaunchedEffect
+        }
         val anchor = anchorBounds.value
-        if (anchor.width == 0) return@LaunchedEffect
-
         val popupExtentPx =
             with(density) { dropdownConfig.maxHeight.roundToPx() } + dropdownConfig.separationSpace
-        val widthPx = anchor.width.toFloat()
-        val headerHeightPx = anchor.height.toFloat()
 
-        val imeBottomPx = imeInsets.getBottom(density)
-        val usableBottom = (rootSize.value.height - imeBottomPx).coerceAtLeast(0)
-        val spaceBelow = usableBottom - anchor.bottom
-        val spaceAbove = anchor.top
-
-        val placeBelow = when (dropdownConfig.popupPlacement) {
-            PopupPlacement.BELOW -> true
-            PopupPlacement.ABOVE -> false
-            PopupPlacement.AUTO -> when {
-                imeBottomPx > 0 -> true
-                spaceBelow >= popupExtentPx -> true
-                spaceAbove >= popupExtentPx -> false
-                else -> spaceAbove <= spaceBelow
+        if (anchor.width != 0 && !keyboardOpen) {
+            val spaceBelowNat = rootSize.value.height - anchor.bottom - dropdownConfig.separationSpace
+            val spaceAboveNat = anchor.top - dropdownConfig.separationSpace
+            openedAbove.value = when (dropdownConfig.popupPlacement) {
+                PopupPlacement.BELOW -> false
+                PopupPlacement.ABOVE -> true
+                PopupPlacement.AUTO -> when {
+                    spaceBelowNat >= popupExtentPx -> false
+                    spaceAboveNat >= popupExtentPx -> true
+                    else -> spaceAboveNat > spaceBelowNat
+                }
             }
         }
 
-        val revealRect = if (placeBelow) {
-            Rect(0f, 0f, widthPx, headerHeightPx + popupExtentPx)
-        } else {
-            Rect(0f, -popupExtentPx.toFloat(), widthPx, headerHeightPx)
+        if (dropdownConfig.autoScrollToFit && anchor.width != 0) {
+            val widthPx = anchor.width.toFloat()
+            val headerHeightPx = anchor.height.toFloat()
+            val revealRect = if (!openedAbove.value) {
+                Rect(0f, 0f, widthPx, headerHeightPx + popupExtentPx)
+            } else {
+                Rect(0f, -popupExtentPx.toFloat(), widthPx, headerHeightPx)
+            }
+            bringIntoViewRequester.bringIntoView(revealRect)
         }
-        bringIntoViewRequester.bringIntoView(revealRect)
+        popupReady.value = true
     }
 
     val orderedItems = remember { mutableStateListOf<T>().apply { addAll(items) } }
@@ -145,6 +150,12 @@ fun <T : Any> SearchableDropdown(
             .background(
                 color = dropdownConfig.headerBackgroundColor,
                 shape = dropdownConfig.shape
+            )
+
+            .then(
+                dropdownConfig.borderBrush?.let {
+                    Modifier.border(dropdownConfig.borderWidth, it, dropdownConfig.shape)
+                } ?: Modifier
             )
 
             .bringIntoViewRequester(bringIntoViewRequester)
@@ -232,7 +243,7 @@ fun <T : Any> SearchableDropdown(
         }
     }
 
-    if (expanded.value) {
+    if (expanded.value && popupReady.value) {
 
         if (searchSettings.searchEnabled &&
             searchSettings.searchLocation == SearchLocation.HEADER
@@ -254,6 +265,7 @@ fun <T : Any> SearchableDropdown(
             onMove,
             searchQuery,
             rootSize.value.height,
+            openedAbove.value,
         )
     }
     Spacer(modifier = Modifier.height(10.dp))

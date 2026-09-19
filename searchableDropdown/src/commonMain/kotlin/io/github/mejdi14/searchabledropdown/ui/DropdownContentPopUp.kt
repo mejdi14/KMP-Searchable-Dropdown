@@ -1,13 +1,14 @@
 package io.github.mejdi14.searchabledropdown.ui
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -33,7 +34,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
-import io.github.mejdi14.searchabledropdown.data.PopupPlacement
 import io.github.mejdi14.searchabledropdown.data.search.SearchLocation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
@@ -53,6 +53,7 @@ internal fun <T : Any> DropdownContentPopUp(
     onMove: (Int, Int) -> Unit,
     searchQuery: MutableState<String>,
     windowHeightPx: Int,
+    openAbove: Boolean,
 ) {
     val anchorLeft = anchorBounds.left
     val anchorTop = anchorBounds.top
@@ -62,6 +63,9 @@ internal fun <T : Any> DropdownContentPopUp(
 
     val searchInHeader =
         searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.HEADER
+
+    val searchInPopup =
+        searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.POPUP
 
     val density = LocalDensity.current
 
@@ -76,18 +80,17 @@ internal fun <T : Any> DropdownContentPopUp(
         maxHeightPx
     }
 
-    val minUsablePx = with(density) { 120.dp.roundToPx() }
-    val openAbove = imeVisible && when (dropdownConfig.popupPlacement) {
-        PopupPlacement.ABOVE -> true
-        PopupPlacement.BELOW -> false
-        PopupPlacement.AUTO -> spaceBelowPx < minUsablePx && spaceAbovePx > spaceBelowPx
-    }
     val availablePx = when {
         !imeVisible -> maxHeightPx
         openAbove -> spaceAbovePx
         else -> spaceBelowPx
     }
-    val fixedWindowHeightPx = if (imeVisible) availablePx else minOf(maxHeightPx, availablePx)
+    val fixedWindowHeightPx =
+        if (imeVisible && !openAbove && dropdownConfig.fillHeightWhenKeyboardOpen) {
+            availablePx
+        } else {
+            minOf(maxHeightPx, availablePx)
+        }
     val animatedHeightPx by animateIntAsState(
         targetValue = fixedWindowHeightPx,
         animationSpec = tween(durationMillis = 160),
@@ -95,75 +98,105 @@ internal fun <T : Any> DropdownContentPopUp(
     )
     val maxContentHeight = with(density) { animatedHeightPx.toDp() }
 
+    val popupWidth = dropdownConfig.popupWidth ?: with(density) {
+        if (anchorBounds.width > 0) anchorBounds.width.toDp() else 300.dp
+    }
+    val popupWidthPx = with(density) { popupWidth.roundToPx() }
+    val popupOffsetPx = with(density) {
+        IntOffset(
+            dropdownConfig.popupOffset.x.roundToPx(),
+            dropdownConfig.popupOffset.y.roundToPx(),
+        )
+    }
+
     val positionProvider = remember(
         anchorLeft, anchorTop, anchorBottom, anchorHeight, sep, imeVisible, openAbove,
-        animatedHeightPx,
+        animatedHeightPx, anchorBounds.width, popupWidthPx, popupOffsetPx,
+        dropdownConfig.popupHorizontalAlignment,
     ) {
         DropdownPopupPositionProvider(
             anchorLeftPx = anchorLeft,
             anchorTopPx = anchorTop,
+            anchorWidthPx = anchorBounds.width,
             anchorHeightPx = anchorHeight,
             separationPx = sep,
-            openAbove = openAbove,
-            fixedAboveHeightPx = animatedHeightPx,
-            forcePlacement = imeVisible,
+            above = openAbove,
+            fixedHeightPx = animatedHeightPx,
+            forceFixedHeight = imeVisible,
+            popupWidthPx = popupWidthPx,
+            horizontalAlignment = dropdownConfig.popupHorizontalAlignment,
+            offsetPx = popupOffsetPx,
         )
     }
 
-    val popupWidth = with(density) {
-        if (anchorBounds.width > 0) anchorBounds.width.toDp() else 300.dp
+    val cardBody: @Composable ColumnScope.() -> Unit = {
+        if (searchSettings.searchEnabled &&
+            searchSettings.searchLocation == SearchLocation.POPUP
+        ) {
+            Column(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
+                SearchArea(searchQuery, searchSettings)
+                searchSettings.separator
+            }
+        }
+        val filteredItems = filterOperation(searchQuery, items, searchSettings)
+
+        val canReorder = dropdownConfig.reorderEnabled && searchQuery.value.isEmpty()
+        Box(Modifier.weight(1f, fill = false)) {
+            if (filteredItems.isEmpty())
+                dropdownConfig.emptySearchPlaceholder()
+            else
+                DropdownItemsList(
+                    searchSettings,
+                    filteredItems,
+                    selectedItem,
+                    expanded,
+                    itemContentConfig,
+                    dropdownConfig,
+                    selectedItemsList,
+                    canReorder,
+                    onMove,
+                )
+        }
+        dropdownConfig.footer()
     }
 
     val card: @Composable () -> Unit = {
-        Column(
-            Modifier
-                .heightIn(max = maxContentHeight)
-                .width(popupWidth)
-                .then(
-                    if (dropdownConfig.dropdownShadow.showShadow) {
-                        Modifier.shadow(
-                            elevation = dropdownConfig.dropdownShadow.elevation,
-                            shape = dropdownConfig.dropdownShadow.shape
-                        )
-                    } else Modifier
-                )
-                .background(dropdownConfig.contentBackgroundColor, dropdownConfig.shape)
-                .clip(dropdownConfig.shape)
-                .animateContentSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {}
-        ) {
-
-            if (searchSettings.searchEnabled &&
-                searchSettings.searchLocation == SearchLocation.POPUP
+        val contentContainer = dropdownConfig.contentContainer
+        if (contentContainer != null) {
+            contentContainer(
+                Modifier
+                    .heightIn(max = maxContentHeight)
+                    .width(popupWidth)
             ) {
-                Column(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
-                    SearchArea(searchQuery, searchSettings)
-                    searchSettings.separator
-                }
+                Column { cardBody() }
             }
-            val filteredItems = filterOperation(searchQuery, items, searchSettings)
-
-            val canReorder = dropdownConfig.reorderEnabled && searchQuery.value.isEmpty()
-            Box(Modifier.weight(1f, fill = false)) {
-                if (filteredItems.isEmpty())
-                    dropdownConfig.emptySearchPlaceholder()
-                else
-                    DropdownItemsList(
-                        searchSettings,
-                        filteredItems,
-                        selectedItem,
-                        expanded,
-                        itemContentConfig,
-                        dropdownConfig,
-                        selectedItemsList,
-                        canReorder,
-                        onMove,
+        } else {
+            Column(
+                Modifier
+                    .heightIn(max = maxContentHeight)
+                    .width(popupWidth)
+                    .then(
+                        if (dropdownConfig.dropdownShadow.showShadow) {
+                            Modifier.shadow(
+                                elevation = dropdownConfig.dropdownShadow.elevation,
+                                shape = dropdownConfig.dropdownShadow.shape
+                            )
+                        } else Modifier
                     )
+                    .background(dropdownConfig.contentBackgroundColor, dropdownConfig.shape)
+                    .then(
+                        dropdownConfig.borderBrush?.let {
+                            Modifier.border(dropdownConfig.borderWidth, it, dropdownConfig.shape)
+                        } ?: Modifier
+                    )
+                    .clip(dropdownConfig.shape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {}
+            ) {
+                cardBody()
             }
-            dropdownConfig.footer()
         }
     }
 
@@ -173,8 +206,8 @@ internal fun <T : Any> DropdownContentPopUp(
             if (!searchInHeader) expanded.value = false
         },
         properties = PopupProperties(
-            focusable = !searchInHeader,
-            dismissOnClickOutside = !searchInHeader,
+            focusable = !searchInHeader && (dropdownConfig.dismissOnOutsideTap || searchInPopup),
+            dismissOnClickOutside = !searchInHeader && dropdownConfig.dismissOnOutsideTap,
         )
     ) {
         val dismissInteraction = remember { MutableInteractionSource() }
@@ -201,11 +234,15 @@ internal fun <T : Any> DropdownContentPopUp(
 private class DropdownPopupPositionProvider(
     private val anchorLeftPx: Int,
     private val anchorTopPx: Int,
+    private val anchorWidthPx: Int,
     private val anchorHeightPx: Int,
     private val separationPx: Int,
-    private val openAbove: Boolean = false,
-    private val fixedAboveHeightPx: Int = 0,
-    private val forcePlacement: Boolean = false,
+    private val above: Boolean = false,
+    private val fixedHeightPx: Int = 0,
+    private val forceFixedHeight: Boolean = false,
+    private val popupWidthPx: Int,
+    private val horizontalAlignment: Alignment.Horizontal,
+    private val offsetPx: IntOffset,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -213,28 +250,14 @@ private class DropdownPopupPositionProvider(
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val belowY = anchorTopPx + anchorHeightPx + separationPx
-
-        if (forcePlacement) {
-            val y = if (openAbove) {
-                (anchorTopPx - separationPx - fixedAboveHeightPx).coerceAtLeast(0)
-            } else {
-                belowY
-            }
-            return IntOffset(x = anchorLeftPx, y = y)
-        }
-
-        if (openAbove) {
-            val y = (anchorTopPx - separationPx - fixedAboveHeightPx).coerceAtLeast(0)
-            return IntOffset(x = anchorLeftPx, y = y)
-        }
-
-        val fitsBelow = belowY + popupContentSize.height <= windowSize.height
-        val y = if (fitsBelow) {
-            belowY
+        val y = if (above) {
+            val height = if (forceFixedHeight) fixedHeightPx else popupContentSize.height
+            (anchorTopPx - separationPx - height).coerceAtLeast(0)
         } else {
-            (anchorTopPx - separationPx - popupContentSize.height).coerceAtLeast(0)
+            anchorTopPx + anchorHeightPx + separationPx
         }
-        return IntOffset(x = anchorLeftPx, y = y)
+        val alignedX = anchorLeftPx +
+                horizontalAlignment.align(popupWidthPx, anchorWidthPx, layoutDirection)
+        return IntOffset(x = alignedX + offsetPx.x, y = y + offsetPx.y)
     }
 }
