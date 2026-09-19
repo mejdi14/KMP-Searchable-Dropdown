@@ -64,7 +64,7 @@ private val GlassTextStyle = TextStyle(
 )
 
 @Composable
-fun LiquidGlassPage(index: String, total: Int) {
+fun LiquidGlassPage() {
     val glassShape = RoundedCornerShape(GlassCornerRadius)
     val backdrop = rememberGraphicsLayer()
     var backdropOrigin by remember { mutableStateOf(Offset.Zero) }

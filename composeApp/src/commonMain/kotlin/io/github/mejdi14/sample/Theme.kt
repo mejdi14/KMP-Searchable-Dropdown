@@ -37,3 +37,7 @@ val DarkColors = DemoColors(
 )
 
 val LocalDemoColors = staticCompositionLocalOf { LightColors }
+
+class DemoTheme(val dark: Boolean, val toggle: () -> Unit)
+
+val LocalDemoTheme = staticCompositionLocalOf { DemoTheme(dark = false, toggle = {}) }

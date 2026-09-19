@@ -143,13 +143,11 @@ private val Springy = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
 private val SmoothOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 @Composable
-fun ProfileMenuPage(
-    index: String,
-    total: Int,
-    dark: Boolean,
-    onToggleTheme: () -> Unit,
-) {
+fun ProfileMenuPage() {
     val demoColors = LocalDemoColors.current
+    val demoTheme = LocalDemoTheme.current
+    val dark = demoTheme.dark
+    val onToggleTheme = demoTheme.toggle
     val palette = if (demoColors.isDark) DarkProfile else LightProfile
 
     var open by remember { mutableStateOf(false) }
@@ -176,14 +174,6 @@ fun ProfileMenuPage(
         }
 
         Spacer(Modifier.height(56.dp))
-        Text(
-            text = "$index — ${total.toString().padStart(2, '0')}",
-            color = demoColors.muted,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 12.sp,
-            letterSpacing = 2.sp,
-        )
-        Spacer(Modifier.height(16.dp))
         Text(
             text = "Profile menu",
             color = demoColors.onSurface,

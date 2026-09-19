@@ -52,7 +52,7 @@ import io.github.mejdi14.sample.data.countries
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-fun PlaygroundPage(index: String, total: Int) {
+fun PlaygroundPage() {
     val colors = LocalDemoColors.current
     var placement by remember { mutableStateOf(PopupPlacement.AUTO) }
 
@@ -63,14 +63,6 @@ fun PlaygroundPage(index: String, total: Int) {
             .padding(horizontal = 32.dp),
     ) {
         Spacer(Modifier.height(28.dp))
-        Text(
-            text = "$index — ${total.toString().padStart(2, '0')}",
-            color = colors.muted,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 12.sp,
-            letterSpacing = 2.sp,
-        )
-        Spacer(Modifier.height(16.dp))
         Text(
             text = "Auto-scroll placement",
             color = colors.onSurface,
