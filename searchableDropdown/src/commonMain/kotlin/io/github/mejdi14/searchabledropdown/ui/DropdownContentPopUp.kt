@@ -1,9 +1,7 @@
 package io.github.mejdi14.searchabledropdown.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -39,7 +37,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
-import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.search.SearchLocation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
@@ -240,26 +237,13 @@ internal fun <T : Any> DropdownContentPopUp(
         ) {
             AnimatedVisibility(
                 visibleState = visibleState,
-                enter = dropdownConfig.popupAnimation.enterTransition(openAbove, density),
-                exit = dropdownConfig.popupAnimation.exitTransition(openAbove, density),
+                enter = dropdownConfig.popupAnimation.enterTransition(openAbove, density, items.size),
+                exit = dropdownConfig.popupAnimation.exitTransition(openAbove, density, items.size),
             ) {
-                val unfold = dropdownConfig.popupAnimation as? PopupAnimation.Unfold
-                val unfoldProgress = unfold?.let {
-                    transition.animateFloat(
-                        transitionSpec = { tween(unfold.durationMillis) },
-                        label = "popupUnfold",
-                    ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
-                }
-                Box(
-                    Modifier.graphicsLayer {
-                        val progress = unfoldProgress?.value ?: 1f
-                        val direction = if (openAbove) -1f else 1f
-                        rotationX = (1f - progress) * 90f * direction
-                        cameraDistance = 16f * density.density
-                        transformOrigin = scaleOrigin(openAbove)
+                CompositionLocalProvider(LocalPopupTransition provides transition) {
+                    Box(popupRevealModifier(dropdownConfig.popupAnimation, openAbove)) {
+                        card()
                     }
-                ) {
-                    card()
                 }
             }
         }

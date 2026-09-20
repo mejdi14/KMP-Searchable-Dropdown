@@ -42,6 +42,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
+import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
@@ -204,9 +205,12 @@ internal fun <T : Any> DropdownItemsList(
                     Modifier
                 }
 
+            val staggered = dropdownConfig.popupAnimation as? PopupAnimation.Staggered
+            val staggeredProgress = rememberStaggeredProgress(staggered, index, filteredItems.lastIndex)
+
             Box(
                 Modifier
-
+                    .staggeredReveal(staggered, staggeredProgress)
                     .then(
                         if (canReorder && !isDragging)
                             Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
