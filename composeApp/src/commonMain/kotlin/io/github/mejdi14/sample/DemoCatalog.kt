@@ -5,9 +5,9 @@ import io.github.mejdi14.sample.demo.AnimationsDemo
 import io.github.mejdi14.sample.demo.NoSearchDemo
 import io.github.mejdi14.sample.demo.SearchPopupDemo
 import io.github.mejdi14.sample.demo.SelectionLimitDemo
-import io.github.mejdi14.sample.multipleDemo.MultipleAgentDemo
+import io.github.mejdi14.sample.multipleDemo.BotSquadDemo
 import io.github.mejdi14.sample.multipleDemo.MultipleCountryDemo
-import io.github.mejdi14.sample.multipleDemo.MultiplePeopleDemo
+import io.github.mejdi14.sample.multipleDemo.PetRankingDemo
 
 data class DropdownDemo(
     val route: String,
@@ -64,33 +64,33 @@ val dropdownDemos: List<DropdownDemo> = listOf(
         route = "no_search",
         category = "Search",
         title = "No search",
-        subtitle = "A plain, fast picker for short lists",
-        description = "Turn search off entirely for short lists. Default items render a title, a subtitle and an initials avatar for free.",
+        subtitle = "A mood picker for a short list",
+        description = "Turn search off for short lists. Default items still take a custom avatar, a title and a subtitle.",
         content = { NoSearchDemo() },
     ),
     cardDemo(
         route = "multi_select",
         category = "Selection",
         title = "Multi-select",
-        subtitle = "Chips in the header, checkboxes in the list",
-        description = "Select several items at once. Selected rows show a soft checkbox and the header collects them as removable chips.",
-        content = { MultipleAgentDemo() },
+        subtitle = "Assemble a squad of robots",
+        description = "Pick several bots at once. Selected rows show a soft checkbox and the header collects them as removable chips.",
+        content = { BotSquadDemo() },
     ),
     cardDemo(
         route = "selection_limit",
         category = "Selection",
         title = "Selection limit",
-        subtitle = "Cap how many items can be picked",
-        description = "Set a maximum selection count. Once the limit is reached, the remaining rows stop accepting new picks.",
+        subtitle = "Choose three heroes for your party",
+        description = "Set a maximum selection count. Once your party of three is full, the remaining heroes stop accepting picks.",
         content = { SelectionLimitDemo() },
     ),
     cardDemo(
         route = "reorder",
         category = "Selection",
         title = "Drag to reorder",
-        subtitle = "Long-press a row and drag it into place",
-        description = "Search people by name or role, then long-press any result to drag it into the order you want.",
-        content = { MultiplePeopleDemo() },
+        subtitle = "Rank your favourite pets by dragging",
+        description = "Search the pets by name or quirk, then long-press any result to drag it into your personal ranking.",
+        content = { PetRankingDemo() },
     ),
     DropdownDemo(
         route = "placement",

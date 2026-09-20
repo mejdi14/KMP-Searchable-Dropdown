@@ -33,9 +33,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mejdi14.sample.LocalDemoColors
 import io.github.mejdi14.sample.data.Country
-import io.github.mejdi14.sample.data.People
+import io.github.mejdi14.sample.data.Foodie
+import io.github.mejdi14.sample.data.Hero
+import io.github.mejdi14.sample.data.Mood
 import io.github.mejdi14.sample.data.countries
-import io.github.mejdi14.sample.data.people
+import io.github.mejdi14.sample.data.foodies
+import io.github.mejdi14.sample.data.heroes
+import io.github.mejdi14.sample.data.moods
 import io.github.mejdi14.searchabledropdown.data.DefaultDropdownItem
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
 import io.github.mejdi14.searchabledropdown.data.PopupAnimation
@@ -75,11 +79,15 @@ private fun <T> demoDropdownConfig(
 @Composable
 fun NoSearchDemo() {
     SearchableDropdown(
-        items = people,
+        items = moods,
         searchSettings = SearchSettings(searchEnabled = false),
-        dropdownConfig = demoDropdownConfig("Pick a teammate"),
+        dropdownConfig = demoDropdownConfig("How are you feeling?"),
         itemContentConfig = SingleItemContentConfig.Default(
-            DefaultDropdownItem(title = People::name, subtitle = People::job)
+            DefaultDropdownItem(
+                title = Mood::name,
+                subtitle = Mood::hint,
+                icon = { mood -> AvatarImage(mood.avatar, 34.dp) },
+            )
         ),
     )
 }
@@ -128,11 +136,15 @@ fun SearchPopupDemo() {
 @Composable
 fun SelectionLimitDemo() {
     SearchableDropdown(
-        items = people,
+        items = heroes,
         searchSettings = SearchSettings(searchEnabled = false),
-        dropdownConfig = demoDropdownConfig("Pick up to 3 people"),
+        dropdownConfig = demoDropdownConfig("Pick 3 heroes for your party"),
         itemContentConfig = MultipleItemContentConfig.Default(
-            defaultItemCustomization = DefaultDropdownItem(title = People::name, subtitle = People::job),
+            defaultItemCustomization = DefaultDropdownItem(
+                title = Hero::name,
+                subtitle = Hero::role,
+                icon = { hero -> AvatarImage(hero.avatar, 34.dp) },
+            ),
             options = MultipleItemOptions(selectionMaxCount = 3, useDefaultSelector = true),
         ),
     )
@@ -158,14 +170,18 @@ fun AnimationsDemo() {
         AnimationPicker(selectedIndex = selectedIndex, onSelect = { selectedIndex = it })
         Spacer(Modifier.height(20.dp))
         SearchableDropdown(
-            items = people,
+            items = foodies,
             searchSettings = SearchSettings(searchEnabled = false),
             dropdownConfig = demoDropdownConfig(
                 placeholder = "Open me — ${animationOptions[selectedIndex].first}",
                 popupAnimation = animationOptions[selectedIndex].second,
             ),
             itemContentConfig = SingleItemContentConfig.Default(
-                DefaultDropdownItem(title = People::name, subtitle = People::job)
+                DefaultDropdownItem(
+                    title = Foodie::name,
+                    subtitle = Foodie::favorite,
+                    icon = { foodie -> AvatarImage(foodie.avatar, 34.dp) },
+                )
             ),
         )
     }

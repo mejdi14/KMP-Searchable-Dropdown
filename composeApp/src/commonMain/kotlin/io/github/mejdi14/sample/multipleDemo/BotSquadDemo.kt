@@ -1,11 +1,11 @@
 package io.github.mejdi14.sample.multipleDemo
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,29 +33,28 @@ import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.sample.DemoColors
 import io.github.mejdi14.sample.LocalDemoColors
-import io.github.mejdi14.sample.data.Agent
-import io.github.mejdi14.sample.data.agents
+import io.github.mejdi14.sample.data.Bot
+import io.github.mejdi14.sample.data.bots
+import io.github.mejdi14.sample.demo.AvatarImage
 import io.github.mejdi14.searchabledropdown.ui.SearchableDropdown
-import org.jetbrains.compose.resources.painterResource
 
 @Composable
-fun MultipleAgentDemo() {
+fun BotSquadDemo() {
     val c = LocalDemoColors.current
     SearchableDropdown(
-        items = agents,
+        items = bots,
         searchSettings = SearchSettings(
-            searchProperties = listOf(
-                Agent::name,
-            ),
+            searchProperties = listOf(Bot::name, Bot::ability),
             searchIcon = SearchIcon(iconTintColor = c.muted),
             searchInput = SearchInput(
-                placeholder = { Text("Search team…", color = c.muted) },
+                placeholder = { Text("Search bots…", color = c.muted) },
                 inputTextColor = c.onSurface,
             ),
             searchLocation = SearchLocation.HEADER,
         ),
         dropdownConfig = DropdownConfig(
-            popupAnimation = PopupAnimation.Cascade(),shape = RoundedCornerShape(18.dp),
+            popupAnimation = PopupAnimation.Cascade(),
+            shape = RoundedCornerShape(18.dp),
             horizontalPadding = 12.dp,
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,
@@ -63,13 +62,13 @@ fun MultipleAgentDemo() {
             separationSpace = 45,
             headerPlaceholder = {
                 Text(
-                    "Agency Team", color = c.onSurface,
+                    "Assemble your robot squad", color = c.onSurface,
                     modifier = Modifier
                         .padding(vertical = 16.dp)
                 )
             }),
         itemContentConfig = MultipleItemContentConfig.Custom(
-            content = { agent, isSelected, multipleSelectActionListener ->
+            content = { bot, isSelected, multipleSelectActionListener ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -81,31 +80,29 @@ fun MultipleAgentDemo() {
                             indication = null,
                         ) {
                             if (isSelected)
-                                multipleSelectActionListener.onDeselect(agent)
+                                multipleSelectActionListener.onDeselect(bot)
                             else
-                                multipleSelectActionListener.onSelect(agent)
+                                multipleSelectActionListener.onSelect(bot)
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SoftCheckbox(isSelected, c)
                     Spacer(Modifier.width(16.dp))
-                    Image(
-                        painterResource(agent.photo),
-                        modifier = Modifier.size(32.dp),
-                        contentDescription = "",
-                    )
+                    AvatarImage(bot.avatar, 36.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = agent.name,
-                        color = c.onSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = bot.name,
+                            color = c.onSurface,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(text = bot.ability, color = c.muted, fontSize = 12.sp)
+                    }
                 }
             },
-            header = { agent, selectedPerson, removeItemListener ->
+            header = { bot, selectedPerson, removeItemListener ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -113,13 +110,9 @@ fun MultipleAgentDemo() {
                         .background(c.accentSoft)
                         .padding(start = 8.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
                 ) {
-                    Image(
-                        painterResource(agent.photo),
-                        modifier = Modifier.size(18.dp),
-                        contentDescription = "",
-                    )
+                    AvatarImage(bot.avatar, 20.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text(agent.name, color = c.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(bot.name, color = c.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.width(4.dp))
                     Text(
                         "×",
@@ -128,7 +121,7 @@ fun MultipleAgentDemo() {
                         modifier = Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { removeItemListener.onRemove(agent) },
+                        ) { removeItemListener.onRemove(bot) },
                     )
                 }
             },
