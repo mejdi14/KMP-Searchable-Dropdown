@@ -55,7 +55,7 @@ fun MultipleAgentDemo() {
             searchLocation = SearchLocation.HEADER,
         ),
         dropdownConfig = DropdownConfig(
-            popupAnimation = PopupAnimation.Fade(),shape = RoundedCornerShape(18.dp),
+            popupAnimation = PopupAnimation.Cascade(),shape = RoundedCornerShape(18.dp),
             horizontalPadding = 12.dp,
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,

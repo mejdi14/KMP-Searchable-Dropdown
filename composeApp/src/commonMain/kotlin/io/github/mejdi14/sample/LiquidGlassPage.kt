@@ -109,7 +109,7 @@ fun LiquidGlassPage() {
                     items = people.take(4),
                     searchSettings = SearchSettings(searchEnabled = false),
                     dropdownConfig = DropdownConfig(
-            popupAnimation = PopupAnimation.Scale(),
+            popupAnimation = PopupAnimation.Circular(),
                         headerBackgroundColor = Color.Transparent,
                         headerHeight = 44.dp,
                         shape = glassShape,

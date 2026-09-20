@@ -49,7 +49,7 @@ fun MultiplePeopleDemo() {
             ),
         ),
         dropdownConfig = DropdownConfig(
-            popupAnimation = PopupAnimation.Slide(),
+            popupAnimation = PopupAnimation.Stairs(),
             shape = RoundedCornerShape(18.dp),
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,

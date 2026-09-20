@@ -40,8 +40,8 @@ val dropdownDemos: List<DropdownDemo> = listOf(
         route = "animations",
         category = "Motion",
         title = "Reveal animations",
-        subtitle = "Fade, slide, scale, expand or unfold",
-        description = "Pick a reveal and hide animation, then open the field to see it. Any Compose enter and exit transition works too.",
+        subtitle = "Ten ways to reveal and hide the popup",
+        description = "Pick a reveal and hide animation, then open the field to see it. Rows can stagger in one by one, and any Compose enter and exit transition works too.",
         content = { AnimationsDemo() },
     ),
     cardDemo(

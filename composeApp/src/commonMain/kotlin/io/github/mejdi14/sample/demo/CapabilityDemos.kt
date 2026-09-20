@@ -145,6 +145,10 @@ private val animationOptions: List<Pair<String, PopupAnimation>> = listOf(
     "Scale" to PopupAnimation.Scale(),
     "Expand" to PopupAnimation.Expand(),
     "Unfold" to PopupAnimation.Unfold(),
+    "Circular" to PopupAnimation.Circular(),
+    "Stairs" to PopupAnimation.Stairs(),
+    "Cascade" to PopupAnimation.Cascade(),
+    "Flip" to PopupAnimation.Flip(),
 )
 
 @Composable
