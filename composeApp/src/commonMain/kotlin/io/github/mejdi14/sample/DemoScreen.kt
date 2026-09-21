@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -77,8 +78,9 @@ private fun DetailBar(label: String, dark: Boolean, onBack: () -> Unit, onToggle
             color = colors.muted,
             fontFamily = FontFamily.Monospace,
             fontSize = 11.sp,
-            letterSpacing = 2.sp,
+            letterSpacing = 1.5.sp,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
         ThemeToggle(dark = dark, onToggle = onToggleTheme)

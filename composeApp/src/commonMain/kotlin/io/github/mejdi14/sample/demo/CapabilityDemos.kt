@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +48,7 @@ import io.github.mejdi14.searchabledropdown.data.ToggleIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchInput
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
+import io.github.mejdi14.searchabledropdown.data.selection.CheckboxParams
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
 import io.github.mejdi14.searchabledropdown.ui.SearchableDropdown
@@ -62,6 +64,8 @@ private fun <T> demoDropdownConfig(
     return DropdownConfig(
         popupAnimation = popupAnimation,
         shape = RoundedCornerShape(18.dp),
+        horizontalPadding = 18.dp,
+        borderBrush = SolidColor(c.outline),
         headerBackgroundColor = c.surface,
         contentBackgroundColor = c.surface,
         selectedItemBackgroundColor = c.accentSoft,
@@ -135,6 +139,7 @@ fun SearchPopupDemo() {
 
 @Composable
 fun SelectionLimitDemo() {
+    val c = LocalDemoColors.current
     SearchableDropdown(
         items = heroes,
         searchSettings = SearchSettings(searchEnabled = false),
@@ -145,7 +150,15 @@ fun SelectionLimitDemo() {
                 subtitle = Hero::role,
                 icon = { hero -> AvatarImage(hero.avatar, 34.dp) },
             ),
-            options = MultipleItemOptions(selectionMaxCount = 3, useDefaultSelector = true),
+            options = MultipleItemOptions(
+                selectionMaxCount = 3,
+                useDefaultSelector = true,
+                defaultCheckboxParams = CheckboxParams(
+                    checkedColor = c.accent,
+                    uncheckedColor = c.muted,
+                    checkmarkColor = Color.White,
+                ),
+            ),
         ),
     )
 }
