@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.mejdi14.searchabledropdown.data.SelectionAnimation
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
+import io.github.mejdi14.searchabledropdown.ui.item.MultipleItemOptions
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -45,6 +46,11 @@ internal val <T : Any> MultipleItemContentConfig<T>.selectionAnimation: Selectio
         is MultipleItemContentConfig.Custom -> options.selectionAnimation
         is MultipleItemContentConfig.Default -> options.selectionAnimation
     }
+
+internal fun <T : Any> MultipleItemContentConfig<T>.itemOptions(): MultipleItemOptions = when (this) {
+    is MultipleItemContentConfig.Custom -> options
+    is MultipleItemContentConfig.Default -> options
+}
 
 internal val SelectionAnimation.CircularTransfer.rowMillis: Int
     get() = irisMillis + collapseMillis

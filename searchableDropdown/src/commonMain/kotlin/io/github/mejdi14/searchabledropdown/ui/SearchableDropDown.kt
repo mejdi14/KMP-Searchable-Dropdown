@@ -53,6 +53,7 @@ import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
+import io.github.mejdi14.searchabledropdown.ui.item.DefaultHeaderChip
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.search.SearchArea
 import org.jetbrains.compose.resources.painterResource
@@ -324,9 +325,10 @@ private fun <T : Any> RowScope.DropdownHeaderContent(
                                     itemContentConfig.header(currentItem, null, removeItemListener)
 
                                 is MultipleItemContentConfig.Default ->
-                                    DefaultSingleItemComposable(
+                                    DefaultHeaderChip(
                                         currentItem,
-                                        itemContentConfig.defaultItemCustomization
+                                        itemContentConfig.defaultItemCustomization,
+                                        removeItemListener,
                                     )
                             }
                         }

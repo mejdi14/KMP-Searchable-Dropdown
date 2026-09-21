@@ -30,6 +30,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,6 +55,8 @@ import io.github.mejdi14.searchabledropdown.ui.item.DefaultMultipleItemComposabl
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
 
 private const val MAX_AUTO_SCROLL = 20f
+
+private const val LIMIT_REACHED_ALPHA = 0.4f
 
 private fun draggedRowTint(background: Color): Color {
     val overlay = if (background.luminance() > 0.5f) Color.Black else Color.White
@@ -343,26 +346,30 @@ private fun <T : Any> MultipleItemRow(
     config: MultipleItemContentConfig<T>,
     selectedItemsList: SnapshotStateList<T>,
 ) {
-    when (config) {
-        is MultipleItemContentConfig.Custom -> {
-            val listener = remember(selectedItemsList, config.options.selectionMaxCount) {
-                multipleSelectActionListener(selectedItemsList, config.options.selectionMaxCount)
+    val maxCount = config.itemOptions().selectionMaxCount
+    val limitReached = maxCount != null && selectedItemsList.size >= maxCount && !selectedItemsList.contains(item)
+    Box(Modifier.alpha(if (limitReached) LIMIT_REACHED_ALPHA else 1f)) {
+        when (config) {
+            is MultipleItemContentConfig.Custom -> {
+                val listener = remember(selectedItemsList, config.options.selectionMaxCount) {
+                    multipleSelectActionListener(selectedItemsList, config.options.selectionMaxCount)
+                }
+                val bodyContent = @Composable {
+                    config.content(item, selectedItemsList.contains(item), listener)
+                }
+                if (config.options.useDefaultSelector) {
+                    CustomMultipleItemComposable(item, config.options, selectedItemsList, bodyContent)
+                } else {
+                    bodyContent()
+                }
             }
-            val bodyContent = @Composable {
-                config.content(item, selectedItemsList.contains(item), listener)
-            }
-            if (config.options.useDefaultSelector) {
-                CustomMultipleItemComposable(item, config.options, selectedItemsList, bodyContent)
-            } else {
-                bodyContent()
-            }
-        }
 
-        is MultipleItemContentConfig.Default -> DefaultMultipleItemComposable(
-            item,
-            config.defaultItemCustomization,
-            config.options,
-            selectedItemsList,
-        )
+            is MultipleItemContentConfig.Default -> DefaultMultipleItemComposable(
+                item,
+                config.defaultItemCustomization,
+                config.options,
+                selectedItemsList,
+            )
+        }
     }
 }

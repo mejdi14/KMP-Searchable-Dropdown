@@ -1,7 +1,9 @@
 package io.github.mejdi14.searchabledropdown.ui.item
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,10 +23,14 @@ internal fun <T : Any> DefaultMultipleItemComposable(
         modifier = Modifier.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (options.defaultSelectorPosition == DefaultSelectorPosition.START)
+        if (options.defaultSelectorPosition == DefaultSelectorPosition.START) {
             DefaultCheckboxComposable(selectedItemsList, item, options)
+            Spacer(Modifier.width(14.dp))
+        }
         DefaultItemBodyComposable<T>(item, defaultDropdownItem)
-        if (options.defaultSelectorPosition == DefaultSelectorPosition.END)
+        if (options.defaultSelectorPosition == DefaultSelectorPosition.END) {
+            Spacer(Modifier.width(14.dp))
             DefaultCheckboxComposable(selectedItemsList, item, options)
+        }
     }
 }
