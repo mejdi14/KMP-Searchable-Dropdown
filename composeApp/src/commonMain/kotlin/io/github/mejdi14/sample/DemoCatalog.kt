@@ -72,8 +72,8 @@ val dropdownDemos: List<DropdownDemo> = listOf(
         route = "multi_select",
         category = "Selection",
         title = "Multi-select",
-        subtitle = "Assemble a squad of robots",
-        description = "Pick several bots at once. Selected rows show a soft checkbox and the header collects them as removable chips.",
+        subtitle = "Picked bots iris out and land in the header",
+        description = "Pick several bots. Each row closes like an iris, the gap collapses, and the bot reappears in the header with a circle opening outward. Remove a chip to send it back.",
         content = { BotSquadDemo() },
     ),
     cardDemo(

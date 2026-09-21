@@ -25,12 +25,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
 import io.github.mejdi14.searchabledropdown.data.PopupAnimation
+import io.github.mejdi14.searchabledropdown.data.SelectionAnimation
 import io.github.mejdi14.searchabledropdown.data.ToggleIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchIcon
 import io.github.mejdi14.searchabledropdown.data.search.SearchInput
-import io.github.mejdi14.searchabledropdown.data.search.SearchLocation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
+import io.github.mejdi14.searchabledropdown.ui.item.MultipleItemOptions
 import io.github.mejdi14.sample.DemoColors
 import io.github.mejdi14.sample.LocalDemoColors
 import io.github.mejdi14.sample.data.Bot
@@ -50,7 +51,6 @@ fun BotSquadDemo() {
                 placeholder = { Text("Search bots…", color = c.muted) },
                 inputTextColor = c.onSurface,
             ),
-            searchLocation = SearchLocation.HEADER,
         ),
         dropdownConfig = DropdownConfig(
             popupAnimation = PopupAnimation.Cascade(),
@@ -68,6 +68,7 @@ fun BotSquadDemo() {
                 )
             }),
         itemContentConfig = MultipleItemContentConfig.Custom(
+            options = MultipleItemOptions(selectionAnimation = SelectionAnimation.CircularTransfer()),
             content = { bot, isSelected, multipleSelectActionListener ->
                 Row(
                     modifier = Modifier
