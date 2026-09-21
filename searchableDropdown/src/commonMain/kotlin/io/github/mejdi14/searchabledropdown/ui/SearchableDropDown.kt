@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
 import io.github.mejdi14.searchabledropdown.data.PopupPlacement
+import io.github.mejdi14.searchabledropdown.data.SelectionAnimation
 import io.github.mejdi14.searchabledropdown.data.listener.MultipleRemoveItemListener
 import io.github.mejdi14.searchabledropdown.data.search.SearchLocation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
@@ -198,6 +199,8 @@ fun <T : Any> SearchableDropdown(
                 selectedItem = selectedItem,
                 selectedItemsList = selectedItemsList,
                 placeholder = dropdownConfig.headerPlaceholder,
+                itemKey = dropdownConfig.reorderKey,
+                popupOpen = expanded.value,
             )
         }
         Spacer(Modifier.width(5.dp))
@@ -276,6 +279,8 @@ private fun <T : Any> RowScope.DropdownHeaderContent(
     selectedItem: MutableState<T?>,
     selectedItemsList: SnapshotStateList<T>,
     placeholder: @Composable () -> Unit,
+    itemKey: (T) -> Any,
+    popupOpen: Boolean,
 ) {
     when (itemContentConfig) {
         is SingleItemContentConfig -> {
@@ -304,22 +309,38 @@ private fun <T : Any> RowScope.DropdownHeaderContent(
                         }
                     }
                 }
+                val transferAnimation = itemContentConfig.selectionAnimation as? SelectionAnimation.CircularTransfer
+                val revealedKeys = remember { mutableSetOf<Any>() }
                 LazyRow(
                     modifier = Modifier.weight(1f).padding(vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp)
                 ) {
-                    items(selectedItemsList) { currentItem ->
-                        when (itemContentConfig) {
-                            is MultipleItemContentConfig.Custom ->
-                                itemContentConfig.header(currentItem, null, removeItemListener)
+                    items(selectedItemsList, key = { itemKey(it) }) { currentItem ->
+                        val chip: @Composable () -> Unit = {
+                            when (itemContentConfig) {
+                                is MultipleItemContentConfig.Custom ->
+                                    itemContentConfig.header(currentItem, null, removeItemListener)
 
-                            is MultipleItemContentConfig.Default ->
-                                DefaultSingleItemComposable(
-                                    currentItem,
-                                    itemContentConfig.defaultItemCustomization
-                                )
+                                is MultipleItemContentConfig.Default ->
+                                    DefaultSingleItemComposable(
+                                        currentItem,
+                                        itemContentConfig.defaultItemCustomization
+                                    )
+                            }
+                        }
+                        if (transferAnimation != null) {
+                            val key = itemKey(currentItem)
+                            RevealChip(
+                                animation = transferAnimation,
+                                alreadyRevealed = key in revealedKeys,
+                                delayMillis = if (popupOpen) transferAnimation.rowMillis else 0,
+                                onRevealed = { revealedKeys.add(key) },
+                                content = chip,
+                            )
+                        } else {
+                            chip()
                         }
                     }
                 }

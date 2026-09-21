@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
 import io.github.mejdi14.searchabledropdown.data.PopupAnimation
+import io.github.mejdi14.searchabledropdown.data.SelectionAnimation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
@@ -82,8 +83,11 @@ internal fun <T : Any> DropdownItemsList(
 
     val grabOffset = remember { mutableStateOf(0f) }
 
+    val transferAnimation = (itemContentConfig as? MultipleItemContentConfig<T>)
+        ?.selectionAnimation as? SelectionAnimation.CircularTransfer
+
     val itemKey: ((Int, T) -> Any)? =
-        if (canReorder) { _, item -> dropdownConfig.reorderKey(item) } else null
+        if (canReorder || transferAnimation != null) { _, item -> dropdownConfig.reorderKey(item) } else null
 
     fun resetDrag() {
         draggingItem.value = null
@@ -208,56 +212,67 @@ internal fun <T : Any> DropdownItemsList(
             val staggered = dropdownConfig.popupAnimation as? PopupAnimation.Staggered
             val staggeredProgress = rememberStaggeredProgress(staggered, index, filteredItems.lastIndex)
 
-            Box(
-                Modifier
-                    .staggeredReveal(staggered, staggeredProgress)
-                    .then(
-                        if (canReorder && !isDragging)
-                            Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-                        else Modifier
-                    )
-                    .zIndex(if (isDragging) 1f else 0f)
-                    .graphicsLayer {
-                        if (isDragging) {
+            val rowContent: @Composable () -> Unit = {
+                Box(
+                    Modifier
+                        .staggeredReveal(staggered, staggeredProgress)
+                        .then(
+                            if (canReorder && !isDragging)
+                                Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                            else Modifier
+                        )
+                        .zIndex(if (isDragging) 1f else 0f)
+                        .graphicsLayer {
+                            if (isDragging) {
 
-                            val info = listState.layoutInfo.visibleItemsInfo
-                                .firstOrNull { it.index == draggingIndex.value }
-                            translationY =
-                                if (info != null)
-                                    pointerY.value - (info.offset + info.size / 2f) - grabOffset.value
-                                else 0f
-                            scaleX = 1.02f
-                            scaleY = 1.02f
+                                val info = listState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.index == draggingIndex.value }
+                                translationY =
+                                    if (info != null)
+                                        pointerY.value - (info.offset + info.size / 2f) - grabOffset.value
+                                    else 0f
+                                scaleX = 1.02f
+                                scaleY = 1.02f
+                            }
+                        }
+                        .fillMaxWidth()
+                        .background(
+                            when {
+                                isDragging -> dragTint
+                                isSelected -> dropdownConfig.selectedItemBackgroundColor
+                                else -> Color.Transparent
+                            }
+                        )
+                        .then(clickModifier)
+                ) {
+
+                    Box(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
+                        when (itemContentConfig) {
+                            is SingleItemContentConfig ->
+                                SingleItemRow(item, itemContentConfig)
+
+                            is MultipleItemContentConfig ->
+                                MultipleItemRow(item, itemContentConfig, selectedItemsList)
                         }
                     }
-                    .fillMaxWidth()
-                    .background(
-                        when {
-                            isDragging -> dragTint
-                            isSelected -> dropdownConfig.selectedItemBackgroundColor
-                            else -> Color.Transparent
+                    if (isDragging && dropdownConfig.showDragIcon) {
+                        Box(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)) {
+                            dropdownConfig.dragIndicatorIcon()
                         }
-                    )
-                    .then(clickModifier)
-            ) {
-
-                Box(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
-                    when (itemContentConfig) {
-                        is SingleItemContentConfig ->
-                            SingleItemRow(item, itemContentConfig)
-
-                        is MultipleItemContentConfig ->
-                            MultipleItemRow(item, itemContentConfig, selectedItemsList)
                     }
                 }
-                if (isDragging && dropdownConfig.showDragIcon) {
-                    Box(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)) {
-                        dropdownConfig.dragIndicatorIcon()
-                    }
+                if (index != filteredItems.lastIndex && dropdownConfig.itemSeparator.showSeparator) {
+                    HorizontalDivider(dropdownConfig.itemSeparator)
                 }
             }
-            if (index != filteredItems.lastIndex && dropdownConfig.itemSeparator.showSeparator) {
-                HorizontalDivider(dropdownConfig.itemSeparator)
+            if (transferAnimation != null) {
+                TransferRow(
+                    selected = selectedItemsList.contains(item),
+                    animation = transferAnimation,
+                    content = rowContent,
+                )
+            } else {
+                rowContent()
             }
         }
     }
