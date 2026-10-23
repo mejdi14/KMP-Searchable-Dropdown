@@ -106,4 +106,11 @@ val dropdownDemos: List<DropdownDemo> = listOf(
         subtitle = "A themed avatar menu with staggered items",
         screen = { ProfileMenuPage() },
     ),
+    DropdownDemo(
+        route = "stack_picker",
+        category = "Motion",
+        title = "Stacked picker",
+        subtitle = "Rows fan out from behind the selection",
+        screen = { StackPickerPage() },
+    ),
 )

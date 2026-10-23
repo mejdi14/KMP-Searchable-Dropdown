@@ -63,6 +63,7 @@ private fun DrawScope.motif(route: String, p: ArtPalette) {
         "reorder" -> reorder(p)
         "placement" -> placement(p)
         "profile_menu" -> profileMenu(p)
+        "stack_picker" -> stackPicker(p)
         else -> noSearch(p)
     }
 }
@@ -160,6 +161,29 @@ private fun DrawScope.searchHeader(p: ArtPalette) {
     val card = cardRect()
     paper(card, alpha = 0.8f)
     rows(p, card, 4)
+}
+
+private fun DrawScope.stackPicker(p: ArtPalette) {
+    val rowWidth = size.width * 0.66f
+    val rowHeight = size.height * 0.13f
+    val pitch = rowHeight * 1.12f
+    for (ring in 2 downTo 0) {
+        val scale = 1f - ring * 0.08f
+        val width = rowWidth * scale
+        val height = rowHeight * scale
+        for (side in if (ring == 0) listOf(0) else listOf(-1, 1)) {
+            val cy = center.y + side * ring * pitch
+            val rect = Rect(Offset(center.x - width / 2f, cy - height / 2f), Size(width, height))
+            paper(rect, alpha = 0.95f - ring * 0.18f)
+            drawRoundRect(
+                color = p.ink.copy(alpha = 0.7f - ring * 0.15f),
+                topLeft = Offset(rect.left + height * 0.25f, rect.top + height * 0.25f),
+                size = Size(height * 0.5f, height * 0.5f),
+                cornerRadius = CornerRadius(height * 0.14f),
+            )
+            bar(p, Offset(rect.left + height * 0.95f, rect.center.y - size.height * 0.015f), width * 0.36f, alpha = 0.5f - ring * 0.12f)
+        }
+    }
 }
 
 private fun DrawScope.searchPopup(p: ArtPalette) {
