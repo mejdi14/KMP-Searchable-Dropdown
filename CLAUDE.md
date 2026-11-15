@@ -68,3 +68,9 @@ The dropdown content renders inside a Compose `Popup`, so it overlays and does n
 - When changing the demo app's `applicationId`, uninstall the old package from the device first (`adb uninstall <old-id>`) — a stale install causes "Activity class does not exist" launch errors.
 - The library is a library: it has no app entry point / `compose.desktop.application` block. Don't add one.
 - iOS `MainViewControllerKt` (the ObjC-exported name used from `iosApp` Swift) derives from the Kotlin **file name**, not the package.
+
+## Agent workflow
+
+- **Clarify the prompt first.** Before planning or acting on each user request, organize it into a concise working brief. Capture the goal, relevant context, constraints, and expected deliverable. Preserve the user's intent and include only details needed to do the work. Use this brief when delegating.
+- **Delegate straightforward work.** When running a higher-capability model, delegate self-contained tasks that need little reasoning to a lighter model when the client supports model selection for subagents. Give the subagent a clear scope and completion criteria. Keep complex decisions with the main agent and verify delegated results before relying on them.
+- **Commit every logical change.** In a Git repository, verify and commit each completed logical change before handing work back. Stage only the task's changes, keep unrelated work out of the commit, and follow the project's commit conventions.
