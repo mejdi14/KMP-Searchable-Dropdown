@@ -7,7 +7,7 @@
       "runtimeArgs": [
         "composeApp:wasmJsBrowserDevelopmentRun",
         "--continuous",
-        "-Dorg.gradle.java.home=/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+        "-Dorg.gradle.java.home=/Users/mejdihafiene/Applications/Android Studio.app/Contents/jbr/Contents/Home"
       ],
       "port": 8080
     }

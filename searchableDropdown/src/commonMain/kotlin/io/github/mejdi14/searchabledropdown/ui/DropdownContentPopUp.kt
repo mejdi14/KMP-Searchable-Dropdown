@@ -241,7 +241,14 @@ internal fun <T : Any> DropdownContentPopUp(
                 exit = dropdownConfig.popupAnimation.exitTransition(openAbove, density, items.size),
             ) {
                 CompositionLocalProvider(LocalPopupTransition provides transition) {
-                    Box(popupRevealModifier(dropdownConfig.popupAnimation, openAbove)) {
+                    Box(
+                        popupRevealModifier(
+                            animation = dropdownConfig.popupAnimation,
+                            openAbove = openAbove,
+                            surface = dropdownConfig.contentBackgroundColor,
+                            popupShape = dropdownConfig.shape,
+                        ),
+                    ) {
                         card()
                     }
                 }

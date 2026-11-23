@@ -63,6 +63,8 @@ private fun DrawScope.motif(route: String, p: ArtPalette) {
         "reorder" -> reorder(p)
         "placement" -> placement(p)
         "profile_menu" -> profileMenu(p)
+        "command_palette" -> commandPalette(p)
+        "pill_navbar" -> pillNavbar(p)
         "stack_picker" -> stackPicker(p)
         else -> noSearch(p)
     }
@@ -163,6 +165,46 @@ private fun DrawScope.searchHeader(p: ArtPalette) {
     rows(p, card, 4)
 }
 
+private fun DrawScope.pillNavbar(p: ArtPalette) {
+    val shell = Rect(
+        offset = Offset(size.width * 0.16f, size.height * 0.2f),
+        size = Size(size.width * 0.68f, size.height * 0.56f),
+    )
+    paper(shell)
+    val control = Rect(
+        offset = Offset(shell.left + shell.width * 0.06f, shell.top + shell.height * 0.07f),
+        size = Size(shell.width * 0.88f, shell.height * 0.26f),
+    )
+    drawRoundRect(
+        color = p.ink.copy(alpha = 0.88f),
+        topLeft = control.topLeft,
+        size = control.size,
+        cornerRadius = CornerRadius(control.height / 2.4f),
+    )
+    val lineX = control.left + control.width * 0.1f
+    repeat(2) { i ->
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.9f),
+            topLeft = Offset(lineX, control.center.y - control.height * (0.16f - i * 0.32f)),
+            size = Size(control.width * 0.14f, size.height * 0.012f),
+            cornerRadius = CornerRadius(size.height * 0.006f),
+        )
+    }
+    drawCircle(
+        color = Color.White.copy(alpha = 0.85f),
+        radius = control.height * 0.26f,
+        center = Offset(control.right - control.width * 0.12f, control.center.y),
+        style = Stroke(size.minDimension * 0.008f),
+    )
+    repeat(3) { i ->
+        bar(
+            p,
+            Offset(shell.left + shell.width * 0.1f, shell.top + shell.height * (0.45f + i * 0.16f)),
+            shell.width * (0.46f - i * 0.08f),
+        )
+    }
+}
+
 private fun DrawScope.stackPicker(p: ArtPalette) {
     val rowWidth = size.width * 0.66f
     val rowHeight = size.height * 0.13f
@@ -184,6 +226,54 @@ private fun DrawScope.stackPicker(p: ArtPalette) {
             bar(p, Offset(rect.left + height * 0.95f, rect.center.y - size.height * 0.015f), width * 0.36f, alpha = 0.5f - ring * 0.12f)
         }
     }
+}
+
+private fun DrawScope.commandPalette(p: ArtPalette) {
+    val shell = Rect(
+        offset = Offset(size.width * 0.12f, size.height * 0.2f),
+        size = Size(size.width * 0.76f, size.height * 0.6f),
+    )
+    drawRoundRect(
+        color = p.ink.copy(alpha = 0.1f),
+        topLeft = shell.topLeft,
+        size = shell.size,
+        cornerRadius = CornerRadius(size.height * 0.07f),
+    )
+    val card = Rect(
+        offset = Offset(shell.left + shell.width * 0.05f, shell.top + shell.height * 0.07f),
+        size = Size(shell.width * 0.9f, shell.height * 0.74f),
+    )
+    paper(card)
+    val field = Rect(
+        offset = Offset(card.left + card.width * 0.07f, card.top + card.height * 0.09f),
+        size = Size(card.width * 0.86f, card.height * 0.19f),
+    )
+    drawRoundRect(p.ink.copy(alpha = 0.08f), field.topLeft, field.size, CornerRadius(size.height * 0.02f))
+    magnifier(p, Offset(field.left + field.height * 0.6f, field.center.y), field.height * 0.22f)
+    bar(p, Offset(field.left + field.height * 1.15f, field.center.y - size.height * 0.015f), field.width * 0.4f, alpha = 0.3f)
+
+    val capW = card.width * 0.07f
+    val capH = size.height * 0.042f
+    repeat(3) { i ->
+        val y = card.top + card.height * (0.42f + i * 0.19f)
+        bar(p, Offset(card.left + card.width * 0.09f, y), card.width * (0.44f - i * 0.05f))
+        repeat(2) { k ->
+            drawRoundRect(
+                color = Color.White,
+                topLeft = Offset(card.right - card.width * 0.09f - capW * (2 - k) - capW * 0.25f * (1 - k), y - capH * 0.3f),
+                size = Size(capW, capH),
+                cornerRadius = CornerRadius(size.height * 0.012f),
+            )
+            drawRoundRect(
+                color = p.ink.copy(alpha = 0.3f),
+                topLeft = Offset(card.right - card.width * 0.09f - capW * (2 - k) - capW * 0.25f * (1 - k), y - capH * 0.3f),
+                size = Size(capW, capH),
+                cornerRadius = CornerRadius(size.height * 0.012f),
+                style = Stroke(size.minDimension * 0.006f),
+            )
+        }
+    }
+    bar(p, Offset(shell.left + shell.width * 0.07f, shell.bottom - shell.height * 0.1f), shell.width * 0.3f, alpha = 0.3f)
 }
 
 private fun DrawScope.searchPopup(p: ArtPalette) {

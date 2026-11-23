@@ -2,6 +2,7 @@ package io.github.mejdi14.searchabledropdown.data
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -26,6 +27,13 @@ sealed class PopupAnimation {
     data class Unfold(val durationMillis: Int = 380) : PopupAnimation()
 
     data class Circular(val durationMillis: Int = 520) : PopupAnimation()
+
+    data class Pixels(
+        val tint: Color = Color(0xFF120F0E),
+        val cellSize: Dp = 4.dp,
+        val enterMillis: Int = 1000,
+        val exitMillis: Int = 410,
+    ) : PopupAnimation()
 
     sealed class Staggered : PopupAnimation() {
         abstract val stepMillis: Int

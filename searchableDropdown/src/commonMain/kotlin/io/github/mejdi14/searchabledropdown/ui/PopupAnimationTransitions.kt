@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -64,6 +65,7 @@ internal fun PopupAnimation.enterTransition(
         ) + fadeIn(tween(durationMillis))
         is PopupAnimation.Unfold -> fadeIn(tween(durationMillis))
         is PopupAnimation.Circular -> EnterTransition.None
+        is PopupAnimation.Pixels -> EnterTransition.None
         is PopupAnimation.Staggered -> fadeIn(tween(STAGGERED_CARD_FADE))
         is PopupAnimation.Custom -> enter
     }
@@ -92,6 +94,7 @@ internal fun PopupAnimation.exitTransition(
         ) + fadeOut(tween(exitDuration(durationMillis)))
         is PopupAnimation.Unfold -> fadeOut(tween(exitDuration(durationMillis)))
         is PopupAnimation.Circular -> ExitTransition.None
+        is PopupAnimation.Pixels -> ExitTransition.None
         is PopupAnimation.Staggered -> {
             val steps = itemCount.coerceIn(1, MAX_STAGGERED_ITEMS) - 1
             val itemsFinish = steps * stepMillis + (itemDurationMillis * STAGGERED_ITEMS_EXIT_SPEED).toInt()
@@ -107,7 +110,10 @@ internal fun scaleOrigin(openAbove: Boolean): TransformOrigin =
 internal fun AnimatedVisibilityScope.popupRevealModifier(
     animation: PopupAnimation,
     openAbove: Boolean,
+    surface: Color,
+    popupShape: Shape,
 ): Modifier {
+    if (animation is PopupAnimation.Pixels) return pixelRevealModifier(animation, openAbove, surface, popupShape)
     val unfoldProgress = (animation as? PopupAnimation.Unfold)?.let { unfold ->
         transition.animateFloat(
             transitionSpec = { tween(unfold.durationMillis) },

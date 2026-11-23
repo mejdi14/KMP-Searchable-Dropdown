@@ -15,6 +15,9 @@
   </a>
 </p>
 
+A searchable dropdown for **Compose Multiplatform** — Android, iOS, Desktop (JVM) and Web (wasmJs).
+Single or multi select, search in the header or in the popup, drag to reorder, ten reveal animations,
+and enough styling hooks to rebuild the dropdown from scratch.
 
 ## ✨ Demo
 
@@ -72,46 +75,189 @@ val people = listOf(
     )
 ```
 
+---
+
+# 🎬 Demos
+
+The sample app (`composeApp`) ships a gallery of demos — run it on any target to try them live.
+
+> **📹 Adding a demo video:** drop the file into `demo/` and replace the placeholder line under the
+> matching heading with either
+> `<img src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/<file>.gif" width="300" />`
+> for a GIF, or a `<video src="..." width="300" controls></video>` tag for an mp4.
+> The `<!-- demo-video: <route> -->` comments mark each slot.
+
+## Search
+
+### Search in the popup
+A search bar sits at the top of the popup and filters as you type.
+
+<!-- demo-video: search_popup -->
+_🎥 Video coming soon_
+
+### Search in the header
+The search field is hosted in the header itself, turning the dropdown into a command-palette style input.
+
+<!-- demo-video: search_header -->
+_🎥 Video coming soon_
+
+### No search
+Turn search off entirely for short lists.
+
+<!-- demo-video: no_search -->
+_🎥 Video coming soon_
+
+## Selection
+
+### Multi-select
+Picked items animate out of the list and land in the header as chips.
+
+<!-- demo-video: multi_select -->
+_🎥 Video coming soon_
+
+### Selection limit
+Cap how many items can be chosen; the rest stop accepting picks once the limit is reached.
+
+<!-- demo-video: selection_limit -->
+_🎥 Video coming soon_
+
+### Drag to reorder
+Long-press any row to drag it into a new position, with auto-scroll at the edges.
+
+<!-- demo-video: reorder -->
+_🎥 Video coming soon_
+
+## Motion
+
+### Reveal animations
+Ten ways to reveal and hide the popup, including staggered item entrances.
+
+<!-- demo-video: animations -->
+_🎥 Video coming soon_
+
+## Layout
+
+### Auto placement
+Opens above or below the field — whichever fits — and scrolls itself into view when space is tight.
+
+<!-- demo-video: placement -->
+_🎥 Video coming soon_
+
+## Custom
+
+### Liquid glass
+A refracting glass panel over a photo backdrop (real backdrop refraction on Android via AGSL).
+
+<!-- demo-video: liquid_glass -->
+_🎥 Video coming soon_
+
+### Profile menu
+A themed avatar menu with staggered items and a sun/moon theme toggle.
+
+<!-- demo-video: profile_menu -->
+_🎥 Video coming soon_
+
+### Command palette
+Grouped sections, live file search and a toast on run.
+
+<!-- demo-video: command_palette -->
+_🎥 Video coming soon_
+
+### Pill navbar
+A compact capsule that expands into a searchable list.
+
+<!-- demo-video: pill_navbar -->
+_🎥 Video coming soon_
+
+---
+
 Search Settings
 -----
 
-## Properties Table
-
 ## Fields Table for `SearchSettings`
 
-| Field                 | Type                                   | Default Value             | Description                                                                                           |
-|-----------------------|----------------------------------------|---------------------------|-------------------------------------------------------------------------------------------------------|
-| `searchEnabled`       | `Boolean`                             | `true`                    | Indicates whether the search functionality is enabled (also controles its visibility).                                               |
-| `searchProperties`    | `List<KProperty1<T, *>>`              | `emptyList()`             | A list of properties in your object to be searched.                                               |
-| `separator`           | `@Composable () -> Unit`              | `{ SearchSeparator() }`   | A separator between the search and the items of the Dropdown.                         |
-| `searchIcon`          | `SearchIcon`                          | `SearchIcon()`            | Configuration for the search icon, including its appearance and behavior.                            |
-| `searchInput`         | `SearchInput`                         | `SearchInput()`           | Configuration for the search input, such as placeholders or initial text.                            |
-| `searchType`          | `SearchType`                          | `SearchType.CONTAINS`     | Defines the search type (e.g., `CONTAINS`, `STARTS_WITH`, etc.).                                      |
-| `ignoreCase`          | `Boolean`                             | `true`                    | Determines whether the search is case-insensitive.                                                   |
-| `searchActionListener`| `SearchActionListener<T>`             | `object : SearchActionListener<T> { ... }` | Listener for handling search-related actions, such as text changes or results.                       |
-
-
+| Field                  | Type                        | Default Value                              | Description                                                                 |
+|------------------------|-----------------------------|--------------------------------------------|-----------------------------------------------------------------------------|
+| `searchEnabled`        | `Boolean`                   | `true`                                     | Whether search is enabled (also controls its visibility).                   |
+| `searchProperties`     | `List<KProperty1<T, *>>`    | `emptyList()`                              | The properties of your object that are searched.                            |
+| `separator`            | `@Composable () -> Unit`    | `{ SearchSeparator() }`                    | Separator drawn between the search field and the items.                     |
+| `searchIcon`           | `SearchIcon`                | `SearchIcon()`                             | The magnifier icon (drawable, tint, size).                                  |
+| `clearSearchIcon`      | `SearchIcon`                | `SearchIcon(cross_icon, Color(0xFF9E9E9E))` | The icon that clears the current query.                                     |
+| `searchInput`          | `SearchInput`               | `SearchInput()`                            | Placeholder, text colour, keyboard options for the input.                   |
+| `searchType`           | `SearchType`                | `SearchType.CONTAINS`                      | Matching strategy (`CONTAINS`, `STARTS_WITH`, …).                           |
+| `ignoreCase`           | `Boolean`                   | `true`                                     | Whether matching is case-insensitive.                                       |
+| `searchLocation`       | `SearchLocation`            | `SearchLocation.POPUP`                     | `POPUP` puts the field above the results, `HEADER` puts it in the field.     |
+| `searchActionListener` | `SearchActionListener<T>`   | no-op                                      | Callbacks for query changes and match results.                              |
 
 Dropdown Config
 -----
- ## Fields Table for `DropdownConfig`
 
-| Field                | Type        | Default                     | Description                                                                                      |
-|----------------------|-------------|-----------------------------|--------------------------------------------------------------------------------------------------|
-| `backgroundColor`    | `Color`     | `Color.White`               | The background color of the dropdown.                                                           |
-| `shape`              | `Shape`     | `RoundedCornerShape(20.dp)` | The shape of the dropdown, defining corner radius.                                               |
-| `maxHeight`          | `Dp`        | `300.dp`                    | Maximum height of the dropdown.                                                                 |
-| `dropdownShadow`     | `DropdownShadow` | `DropdownShadow(...)`   | Configuration for the dropdown's shadow, including its shape and elevation.                     |
-| `horizontalPadding`  | `Dp`        | `30.dp`                     | Horizontal padding inside the dropdown.                                                         |
-| `headerPlaceholder`  | `@Composable` | `{ Text(...) }`          | Composable function for the dropdown's header placeholder.                                       |
-| `withItemSelection`  | `Boolean`   | `true`                      | Indicates if item selection is enabled.                                                         |
-| `separationSpace` | `Int`  | `20`           | Space in pixels between the header and dropdown content.                                        |
-| `toggleIcon`         | `ToggleIcon` | `ToggleIcon()`             | Configuration for the dropdown toggle icon.                                                     |
-| `itemSeparator`      | `DropdownItemSeparator` | `DropdownItemSeparator()` | Configuration for separators between dropdown items.                                            |
-| `emptySearchPlaceholder` | `@Composable` | `{ EmptySearchPlaceholder() }` | Composable function displayed when no search results are found.                                 |
-| `selectItemActionListener` | `SelectActionListener<T>` | `object : SelectActionListener<T> { ... }` | Listener for handling item selection actions in the dropdown.                                   |
+## Fields Table for `DropdownConfig`
 
+| Field                        | Type                                                        | Default                       | Description                                                            |
+|------------------------------|-------------------------------------------------------------|-------------------------------|------------------------------------------------------------------------|
+| `headerBackgroundColor`      | `Color`                                                     | `Color.White`                 | Background of the closed header.                                       |
+| `headerHeight`               | `Dp`                                                        | `60.dp`                       | Height of the header row.                                              |
+| `contentBackgroundColor`     | `Color`                                                     | `Color.White`                 | Background of the popup card.                                          |
+| `shape`                      | `Shape`                                                     | `RoundedCornerShape(20.dp)`   | Shape of both the header and the popup.                                |
+| `maxHeight`                  | `Dp`                                                        | `300.dp`                      | Maximum height of the popup.                                           |
+| `dropdownShadow`             | `DropdownShadow`                                            | `DropdownShadow(shape)`       | Shadow elevation and shape.                                            |
+| `horizontalPadding`          | `Dp`                                                        | `30.dp`                       | Horizontal padding inside the header and the rows.                     |
+| `headerPlaceholder`          | `@Composable () -> Unit`                                    | `{ Text(…) }`                 | Shown while nothing is selected.                                       |
+| `withItemSelection`          | `Boolean`                                                   | `true`                        | Whether tapping a row selects it (single select).                      |
+| `separationSpace`            | `Int`                                                       | `20`                          | Gap in **pixels** between the header and the popup.                    |
+| `popupPlacement`             | `PopupPlacement`                                            | `AUTO`                        | `AUTO`, `BELOW` or `ABOVE`.                                            |
+| `autoScrollToFit`            | `Boolean`                                                   | `true`                        | Scrolls the header into view so the popup has room.                    |
+| `fillHeightWhenKeyboardOpen` | `Boolean`                                                   | `false`                       | Let the popup fill the space left above the keyboard.                  |
+| `toggleIcon`                 | `ToggleIcon`                                                | `ToggleIcon()`                | The chevron, including its rotation animation.                         |
+| `itemSeparator`              | `DropdownItemSeparator`                                     | `DropdownItemSeparator()`     | Divider drawn between rows.                                            |
+| `showScrollIndicator`        | `Boolean`                                                   | `true`                        | Thin scroll indicator inside the list.                                 |
+| `scrollIndicatorColor`       | `Color`                                                     | `Color(0x66888888)`           | Colour of the indicator thumb.                                         |
+| `borderBrush`                | `Brush?`                                                    | `null`                        | Optional gradient border on the header and the popup.                  |
+| `borderWidth`                | `Dp`                                                        | `1.dp`                        | Width of that border.                                                  |
+| `emptySearchPlaceholder`     | `@Composable () -> Unit`                                    | `{ EmptySearchPlaceholder() }`| Shown when the search returns nothing.                                 |
+| `footer`                     | `@Composable () -> Unit`                                    | `{}`                          | Pinned footer at the bottom of the popup.                              |
+| `headerTrailing`             | `(@Composable (expanded, onToggle) -> Unit)?`               | `null`                        | Replaces the default chevron / clear slot.                             |
+| `dropdownActionListener`     | `DropdownActionListener`                                    | default                       | Open, close and item-select callbacks.                                 |
+| `reorderEnabled`             | `Boolean`                                                   | `false`                       | Long-press drag to reorder the list.                                   |
+| `dragTintColor`              | `Color?`                                                    | `null`                        | Row tint while a row is being dragged.                                 |
+| `showDragIcon`               | `Boolean`                                                   | `false`                       | Show a drag handle on the dragged row.                                 |
+| `dragIndicatorIcon`          | `@Composable () -> Unit`                                    | `{ DragHandleIcon() }`        | That drag handle.                                                      |
+| `reorderKey`                 | `(T) -> Any`                                                | `{ it.hashCode() }`           | Stable key used while reordering.                                      |
+| `onReorder`                  | `(List<T>) -> Unit`                                         | `{}`                          | Called with the new order after a drag.                                |
+| `popupWidth`                 | `Dp?`                                                       | `null`                        | Fixed popup width; defaults to the header width.                       |
+| `popupHorizontalAlignment`   | `Alignment.Horizontal`                                      | `Start`                       | Aligns the popup against the header.                                   |
+| `popupOffset`                | `DpOffset`                                                  | `DpOffset.Zero`               | Nudges the popup from its computed position.                           |
+| `selectedItemBackgroundColor`| `Color`                                                     | `Color.Gray`                  | Highlight behind the selected row.                                     |
+| `dismissOnOutsideTap`        | `Boolean`                                                   | `true`                        | Tapping outside closes the popup.                                      |
+| `popupAnimation`             | `PopupAnimation`                                            | `PopupAnimation.None`         | How the popup reveals and hides.                                       |
+| `contentContainer`           | `(@Composable (Modifier, content) -> Unit)?`                | `null`                        | Wrap the popup card in your own container.                             |
 
+Popup Animations
+-----
+
+Set `DropdownConfig(popupAnimation = …)` to pick how the popup appears and disappears.
+
+| Animation                 | Effect                                                            |
+|---------------------------|-------------------------------------------------------------------|
+| `PopupAnimation.None`     | No transition.                                                     |
+| `Fade(durationMillis)`    | Cross-fades in and out.                                            |
+| `Slide(offset, duration)` | Slides in from the anchored edge.                                  |
+| `Scale(initialScale, …)`  | Scales out of the field.                                           |
+| `Expand(duration)`        | Expands vertically.                                                |
+| `Unfold(duration)`        | Folds open around the X axis.                                      |
+| `Circular(duration)`      | Circular clip reveal.                                              |
+| `Pixels(tint, cellSize, …)` | Tinted pixels sweep in from the field and resolve into the popup (AGSL shader on Android 13+, Skia on desktop). |
+| `Stairs(…)`               | Items step in one after another.                                   |
+| `Cascade(…)`              | Items cascade in with a longer offset.                             |
+| `Flip(…)`                 | Items flip in one by one.                                          |
+| `Custom(enter, exit)`     | Any Compose `EnterTransition` / `ExitTransition` you like.         |
+
+```kotlin
+DropdownConfig(
+    popupAnimation = PopupAnimation.Cascade(stepMillis = 70, itemDurationMillis = 450)
+)
+```
 
 ItemContentConfig Guide
 -----
@@ -219,19 +365,24 @@ You receive isSelected for each item, so you can visually reflect the selection 
 The multipleSelectActionListener helps you handle toggling (select/deselect) with a simple function call.
 
 The header composable is called for each selected item if you want to display them (like chips or icons) above the list.
-Extras: MultipleItemOptions
-For multi-selection specifically, the options parameter lets you control various behaviors:
 
-selectionMaxCount: Prevents users from selecting more than a certain number of items.
-useDefaultSelector: Adds a built-in checkbox or icon next to each item.
-defaultSelectorPosition: Positions that icon on the start or end of the item row.
-defaultCheckboxParams: Styles the checkbox if useDefaultSelector is true.
+### Extras: `MultipleItemOptions`
+
+| Field                        | Type                                      | Default                     | Description                                               |
+|------------------------------|-------------------------------------------|-----------------------------|-----------------------------------------------------------|
+| `selectionMaxCount`          | `Int?`                                    | `null`                      | Caps how many items can be selected.                      |
+| `useDefaultSelector`         | `Boolean`                                 | `false`                     | Shows the built-in selector next to each row.             |
+| `defaultSelectorPosition`    | `DefaultSelectorPosition`                 | `START`                     | Puts that selector at the start or the end of the row.    |
+| `defaultCheckboxParams`      | `CheckboxParams`                          | `CheckboxParams()`          | Colours and size of the default selector.                 |
+| `selectedIcon`               | `(@Composable (selected: Boolean) -> Unit)?` | `null`                   | Use your own icon instead of the default selector.        |
+| `highlightSelectedBackground`| `Boolean`                                 | `true`                      | Whether selected rows get a background.                   |
+| `selectedBackgroundColor`    | `Color`                                   | `Color(0x1F808080)`         | That background colour.                                   |
+| `selectedBackgroundShape`    | `Shape`                                   | `RoundedCornerShape(14.dp)` | Shape of the selected-row highlight.                      |
+| `selectionAnimation`         | `SelectionAnimation`                      | `SelectionAnimation.None`   | How an item animates as it moves into the header.         |
 
 ## Upcoming Features
 
 Here's what's coming next:
-
-### 🔜 Animations
 
 If you have suggestions or feature requests, feel free to open an issue or contribute to the repository.
 

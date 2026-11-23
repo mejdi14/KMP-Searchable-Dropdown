@@ -171,6 +171,7 @@ private val animationOptions: List<Pair<String, PopupAnimation>> = listOf(
     "Expand" to PopupAnimation.Expand(),
     "Unfold" to PopupAnimation.Unfold(),
     "Circular" to PopupAnimation.Circular(),
+    "Pixels" to PopupAnimation.Pixels(),
     "Stairs" to PopupAnimation.Stairs(),
     "Cascade" to PopupAnimation.Cascade(),
     "Flip" to PopupAnimation.Flip(),
@@ -178,6 +179,7 @@ private val animationOptions: List<Pair<String, PopupAnimation>> = listOf(
 
 @Composable
 fun AnimationsDemo() {
+    val colors = LocalDemoColors.current
     var selectedIndex by remember { mutableStateOf(1) }
     Column {
         AnimationPicker(selectedIndex = selectedIndex, onSelect = { selectedIndex = it })
@@ -187,7 +189,9 @@ fun AnimationsDemo() {
             searchSettings = SearchSettings(searchEnabled = false),
             dropdownConfig = demoDropdownConfig(
                 placeholder = "Open me — ${animationOptions[selectedIndex].first}",
-                popupAnimation = animationOptions[selectedIndex].second,
+                popupAnimation = animationOptions[selectedIndex].second.let { animation ->
+                    if (animation is PopupAnimation.Pixels) animation.copy(tint = colors.accent) else animation
+                },
             ),
             itemContentConfig = SingleItemContentConfig.Default(
                 DefaultDropdownItem(

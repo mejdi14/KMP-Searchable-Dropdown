@@ -4,12 +4,14 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -54,7 +58,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -87,12 +95,20 @@ private const val LiftPerRowHeight = 0.19f
 private const val MaxRing = 3
 private const val VisibleRows = 5
 private const val InitialSelection = 2
+private const val WheelScaleStep = 0.07f
+private const val WheelFadeStep = 0.3f
+private const val SnapIdleMillis = 140L
+private const val CentreScrollMillis = 340
+private const val SelectionMillis = 220
 
 private val RowHeight = 64.dp
 private val RowGap = 6.dp
 private val RowCorner = 14.dp
 private val EdgeMargin = 40.dp
-private val EdgeFade = 24.dp
+private val EdgeFade = 48.dp
+private val ShadowRoom = 24.dp
+private val SelectedLift = 8.dp
+private val BadgeSize = 16.dp
 private val ContentBlur = 8.dp
 
 private val OpenTranslationSpring = spring(
@@ -143,7 +159,7 @@ private data class StackTokens(
     val cardTop: Color,
     val cardBottom: Color,
     val cardBorder: Color,
-    val focusBorder: Color,
+    val selectedBorder: Color,
     val ink: Color,
     val inkMuted: Color,
     val positive: Color,
@@ -158,7 +174,7 @@ private val DarkStackTokens = StackTokens(
     cardTop = Color(0xFF1F1F21),
     cardBottom = Color(0xFF141415),
     cardBorder = Color(0x14FFFFFF),
-    focusBorder = Color(0x40FFFFFF),
+    selectedBorder = Color(0xD9FFFFFF),
     ink = Color(0xFFF5F5F5),
     inkMuted = Color(0x99FFFFFF),
     positive = Color(0xFF3DD68C),
@@ -173,7 +189,7 @@ private val LightStackTokens = StackTokens(
     cardTop = Color(0xFFFFFFFF),
     cardBottom = Color(0xFFF7F7F6),
     cardBorder = Color(0x14000000),
-    focusBorder = Color(0x33000000),
+    selectedBorder = Color(0xE6111111),
     ink = Color(0xFF111111),
     inkMuted = Color(0x8C111111),
     positive = Color(0xFF13A065),
@@ -223,7 +239,7 @@ fun StackPickerPage() {
                     .height(viewportHeight),
             )
             Text(
-                "Tap to open · scroll to a holding · tap to pick",
+                "Tap to open · scroll or tap a row to pick",
                 color = tokens.subtitle,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
@@ -297,9 +313,16 @@ private fun StackPicker(
         if (!expanded) return
         motion?.cancel()
         motion = scope.launch {
+            val targetRow = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
+            when {
+                targetRow == null -> listState.animateScrollToItem(target)
+                targetRow.offset != 0 -> listState.animateScrollBy(
+                    targetRow.offset.toFloat(),
+                    tween(CentreScrollMillis, easing = FastOutSlowInEasing),
+                )
+            }
             anchor = target
             val steps = mutableListOf<Job>()
-            steps += launch { listState.animateScrollToItem(target) }
             steps += launch { rowContent.animateTo(0f, tween(ContentOutMillis)) }
             (MaxRing downTo 1).forEach { ring ->
                 val wait = (MaxRing - ring) * RingStaggerMillis
@@ -330,16 +353,39 @@ private fun StackPicker(
         if (dismissRequests > 0) close(focused)
     }
 
+    LaunchedEffect(expanded) {
+        if (!expanded) return@LaunchedEffect
+        snapshotFlow { listState.isScrollInProgress }.collectLatest { scrolling ->
+            if (scrolling || motion?.isActive == true) return@collectLatest
+            delay(SnapIdleMillis)
+            val centred = focused
+            val offCentre = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == centred }?.offset ?: 0
+            if (offCentre != 0) listState.animateScrollToItem(centred)
+        }
+    }
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (expanded) {
             LazyColumn(
                 state = listState,
                 flingBehavior = rememberSnapFlingBehavior(listState),
                 verticalArrangement = Arrangement.spacedBy(RowGap),
-                contentPadding = PaddingValues(vertical = (RowHeight + RowGap) * 2 + EdgeMargin),
+                contentPadding = PaddingValues(
+                    horizontal = ShadowRoom,
+                    vertical = (RowHeight + RowGap) * 2 + EdgeMargin,
+                ),
                 modifier = Modifier
-                    .fillMaxWidth()
                     .fillMaxSize()
+                    .layout { measurable, constraints ->
+                        val room = ShadowRoom.roundToPx()
+                        val placeable = measurable.measure(
+                            constraints.copy(
+                                minWidth = constraints.minWidth + room * 2,
+                                maxWidth = constraints.maxWidth + room * 2,
+                            ),
+                        )
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(-room, 0) }
+                    }
                     .graphicsLayer {
                         translationY = -LiftPerRowHeight * RowHeight.toPx() * spread[0].value
                         compositingStrategy = CompositingStrategy.Offscreen
@@ -361,15 +407,29 @@ private fun StackPicker(
                 itemsIndexed(holdings) { index, holding ->
                     val distance = index - anchor
                     val ring = min(abs(distance), MaxRing)
+                    val centred = index == focused
+                    val selection by animateFloatAsState(
+                        targetValue = if (centred && rowContent.value > 0.5f) 1f else 0f,
+                        animationSpec = tween(SelectionMillis, easing = FastOutSlowInEasing),
+                    )
+                    val rowPitch = with(LocalDensity.current) { (RowHeight + RowGap).toPx() }
                     HoldingCard(
                         holding = holding,
                         tokens = tokens,
                         headerAlpha = if (distance == 0) headerContent.value else 0f,
                         rowAlpha = if (distance == 0) rowContent.value else sideContent.value,
-                        focused = index == focused && rowContent.value > 0.5f,
+                        selection = selection,
+                        contentFade = {
+                            val rowsAway = listState.rowsFromCentre(index, rowPitch)
+                            (1f - WheelFadeStep * rowsAway).coerceIn(0f, 1f)
+                        },
                         modifier = Modifier
                             .zIndex(-abs(distance).toFloat())
                             .graphicsLayer {
+                                val rowsAway = listState.rowsFromCentre(index, rowPitch)
+                                val wheelScale = 1f - WheelScaleStep * rowsAway
+                                scaleX = wheelScale
+                                scaleY = wheelScale
                                 if (distance != 0) {
                                     val rowHeight = RowHeight.toPx()
                                     val restOffset = abs(distance) * (RowHeight + RowGap).toPx()
@@ -379,8 +439,8 @@ private fun StackPicker(
                                     val offset = collapsedOffset + (restOffset - collapsedOffset) * spread[ring].value
                                     translationY = sign(distance.toFloat()) * (offset - restOffset)
                                     val scale = collapsedScale + (1f - collapsedScale) * grow[ring].value
-                                    scaleX = scale
-                                    scaleY = scale
+                                    scaleX = scale * wheelScale
+                                    scaleY = scale * wheelScale
                                 }
                             }
                             .clickable(
@@ -396,7 +456,7 @@ private fun StackPicker(
                 tokens = tokens,
                 headerAlpha = headerContent.value,
                 rowAlpha = 0f,
-                focused = false,
+                selection = 0f,
                 modifier = Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -406,24 +466,37 @@ private fun StackPicker(
     }
 }
 
+private fun LazyListState.rowsFromCentre(index: Int, rowPitch: Float): Float {
+    val info = layoutInfo
+    val centre = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return MaxRing.toFloat()
+    return min(abs(item.offset + item.size / 2f - centre) / rowPitch, MaxRing.toFloat())
+}
+
 @Composable
 private fun HoldingCard(
     holding: Holding,
     tokens: StackTokens,
     headerAlpha: Float,
     rowAlpha: Float,
-    focused: Boolean,
+    selection: Float,
     modifier: Modifier = Modifier,
+    contentFade: () -> Float = { 1f },
 ) {
     val shape = RoundedCornerShape(RowCorner)
+    val elevation = if (tokens.shadow > 0.dp) tokens.shadow + SelectedLift * selection else 0.dp
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(RowHeight)
-            .shadow(tokens.shadow, shape, clip = false)
+            .shadow(elevation, shape, clip = false)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(tokens.cardTop, tokens.cardBottom)))
-            .border(1.dp, if (focused) tokens.focusBorder else tokens.cardBorder, shape),
+            .border(
+                width = 1.dp + 0.5.dp * selection,
+                color = lerp(tokens.cardBorder, tokens.selectedBorder, selection),
+                shape = shape,
+            ),
     ) {
         if (headerAlpha > 0.01f) {
             CollapsedContent(
@@ -438,8 +511,9 @@ private fun HoldingCard(
             ExpandedContent(
                 holding = holding,
                 tokens = tokens,
+                selection = selection,
                 modifier = Modifier
-                    .graphicsLayer { alpha = rowAlpha }
+                    .graphicsLayer { alpha = rowAlpha * maxOf(contentFade(), selection) }
                     .blur(ContentBlur * (1f - rowAlpha)),
             )
         }
@@ -475,12 +549,32 @@ private fun CollapsedContent(holding: Holding, tokens: StackTokens, modifier: Mo
 }
 
 @Composable
-private fun ExpandedContent(holding: Holding, tokens: StackTokens, modifier: Modifier = Modifier) {
+private fun ExpandedContent(
+    holding: Holding,
+    tokens: StackTokens,
+    selection: Float,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier.fillMaxSize().padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TickerTile(holding, size = 36.dp)
+        Box {
+            TickerTile(holding, size = 36.dp)
+            if (selection > 0.01f) {
+                SelectedBadge(
+                    tokens = tokens,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 5.dp, y = 5.dp)
+                        .graphicsLayer {
+                            scaleX = selection
+                            scaleY = selection
+                            alpha = selection
+                        },
+                )
+            }
+        }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(holding.ticker, color = tokens.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -519,6 +613,20 @@ private fun TickerTile(holding: Holding, size: Dp) {
             fontSize = (size.value * 0.5f).sp,
             fontWeight = FontWeight.Bold,
         )
+    }
+}
+
+@Composable
+private fun SelectedBadge(tokens: StackTokens, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(BadgeSize)) {
+        val radius = size.minDimension / 2f
+        drawCircle(tokens.cardTop, radius)
+        drawCircle(tokens.ink, radius - 1.5.dp.toPx())
+        val stroke = 1.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+        drawLine(tokens.cardTop, Offset(w * 0.3f, h * 0.52f), Offset(w * 0.45f, h * 0.66f), stroke, StrokeCap.Round)
+        drawLine(tokens.cardTop, Offset(w * 0.45f, h * 0.66f), Offset(w * 0.71f, h * 0.38f), stroke, StrokeCap.Round)
     }
 }
 
