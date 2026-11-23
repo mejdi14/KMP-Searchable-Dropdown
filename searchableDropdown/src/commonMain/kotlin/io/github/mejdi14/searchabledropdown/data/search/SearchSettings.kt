@@ -27,5 +27,6 @@ data class SearchSettings<T : Any>(
         override fun onSearchResults(listMatches: List<T>) {
 
         }
-    }
+    },
+    val focusSearchOnOpen: Boolean = searchLocation == SearchLocation.HEADER,
 )

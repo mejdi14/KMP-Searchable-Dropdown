@@ -14,11 +14,14 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import io.github.mejdi14.searchabledropdown.data.search.SearchIcon
@@ -33,6 +36,10 @@ internal fun <T : Any> SearchArea(
 ) {
     val searchInput = searchSettings.searchInput
     val textStyle = LocalTextStyle.current.copy(color = searchInput.inputTextColor)
+    val focusRequester = remember { FocusRequester() }
+    if (searchSettings.focusSearchOnOpen) {
+        LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    }
     BasicTextField(
         value = searchQuery.value,
         onValueChange = {
@@ -45,6 +52,7 @@ internal fun <T : Any> SearchArea(
         keyboardOptions = searchInput.keyboardOptions,
         modifier = Modifier
             .fillMaxWidth()
+            .focusRequester(focusRequester)
             .background(searchInput.backgroundColor)
             .then(searchInput.modifier),
         decorationBox = { innerTextField ->

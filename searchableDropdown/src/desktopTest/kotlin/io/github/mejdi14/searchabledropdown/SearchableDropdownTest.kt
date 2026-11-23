@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import io.github.mejdi14.searchabledropdown.data.DefaultDropdownItem
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
+import io.github.mejdi14.searchabledropdown.data.search.SearchLocation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
@@ -87,6 +90,38 @@ class SearchableDropdownTest {
 
         onNodeWithText("Blueberry").assertExists()
         onNodeWithText("Apple").assertDoesNotExist()
+    }
+
+    @Test
+    fun headerSearchIsFocusedAsSoonAsTheDropdownOpens() = runComposeUiTest {
+        setContent {
+            SearchableDropdown(
+                items = fruits,
+                itemContentConfig = singleDefault,
+                searchSettings = SearchSettings(searchLocation = SearchLocation.HEADER),
+            )
+        }
+
+        onNodeWithText("Select an item").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).assertIsFocused()
+        onNode(hasSetTextAction()).performTextInput("che")
+        waitForIdle()
+
+        onNodeWithText("Cherry").assertExists()
+        onNodeWithText("Banana").assertDoesNotExist()
+    }
+
+    @Test
+    fun popupSearchIsNotFocusedByDefault() = runComposeUiTest {
+        setContent {
+            SearchableDropdown(items = fruits, itemContentConfig = singleDefault)
+        }
+
+        onNodeWithText("Select an item").performClick()
+        waitForIdle()
+
+        onNode(hasSetTextAction()).assertIsNotFocused()
     }
 
     @Test
