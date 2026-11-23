@@ -70,7 +70,7 @@ fun MultipleCountryDemo() {
             contentBackgroundColor = c.surface,
             dropdownShadow = DropdownShadow(elevation = 18.dp, shape = paletteShape),
             horizontalPadding = 16.dp,
-            separationSpace = 14,
+            separationSpace = 5.dp,
             headerPlaceholder = {
                 Text(
                     "Select country",

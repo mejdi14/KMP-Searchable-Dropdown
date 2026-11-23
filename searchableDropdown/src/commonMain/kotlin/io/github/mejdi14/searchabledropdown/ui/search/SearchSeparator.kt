@@ -11,5 +11,5 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun SearchSeparator() {
-    Box(Modifier.fillMaxWidth().height(0.3.dp).background(Color.Black))
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x1F000000)))
 }

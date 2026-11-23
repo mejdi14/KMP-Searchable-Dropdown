@@ -5,22 +5,19 @@ import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import io.github.mejdi14.searchabledropdown.helper.selectWithLimit
+import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
 import io.github.mejdi14.searchabledropdown.ui.item.MultipleItemOptions
 
 @Composable
 internal fun <T : Any> DefaultCheckboxComposable(
-    selectedItemsList: MutableList<T>,
+    selection: MultipleSelection<T>,
     item: T,
     options: MultipleItemOptions
 ) {
     Checkbox(
-        checked = selectedItemsList.contains(item), onCheckedChange = { selected ->
-            if (selected) {
-                selectedItemsList.selectWithLimit(item, options.selectionMaxCount)
-            } else {
-                selectedItemsList.remove(item)
-            }
+        checked = selection.isSelected(item),
+        onCheckedChange = { checked ->
+            if (checked) selection.onSelect(item) else selection.onDeselect(item)
         },
         colors = CheckboxDefaults.colors(
             checkedColor = options.defaultCheckboxParams.checkedColor,

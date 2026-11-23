@@ -117,7 +117,7 @@ fun LiquidGlassPage() {
                         dropdownShadow = DropdownShadow(showShadow = false, elevation = 0.dp, shape = glassShape),
                         horizontalPadding = 20.dp,
                         headerPlaceholder = { Text("Team", style = GlassTextStyle) },
-                        separationSpace = 10,
+                        separationSpace = 4.dp,
                         popupPlacement = PopupPlacement.BELOW,
                         autoScrollToFit = false,
                         toggleIcon = ToggleIcon(iconTintColor = GlassInk, iconSize = 16.dp),

@@ -152,7 +152,7 @@ private fun PlaygroundDropdown(placement: PopupPlacement) {
             contentBackgroundColor = c.surface,
             dropdownShadow = DropdownShadow(elevation = 8.dp, shape = shape),
             horizontalPadding = 18.dp,
-            separationSpace = 12,
+            separationSpace = 4.dp,
             popupPlacement = placement,
             toggleIcon = ToggleIcon(iconTintColor = c.muted),
             headerPlaceholder = {

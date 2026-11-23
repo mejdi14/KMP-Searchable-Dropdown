@@ -54,7 +54,7 @@ fun CountryDemo() {
                         .padding(vertical = 16.dp)
                 )
             }, toggleIcon = ToggleIcon(Res.drawable.expand_less, iconTintColor = Color.White),
-            separationSpace = 0
+            separationSpace = 0.dp
 
         ),
         itemContentConfig = SingleItemContentConfig.Custom(

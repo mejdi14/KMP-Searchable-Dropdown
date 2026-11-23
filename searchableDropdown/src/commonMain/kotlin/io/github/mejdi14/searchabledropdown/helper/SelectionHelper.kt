@@ -1,19 +1,32 @@
 package io.github.mejdi14.searchabledropdown.helper
 
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import io.github.mejdi14.searchabledropdown.data.listener.DropdownActionListener
+import io.github.mejdi14.searchabledropdown.data.listener.MultipleRemoveItemListener
 import io.github.mejdi14.searchabledropdown.data.listener.MultipleSelectActionListener
 
-internal fun <T> MutableList<T>.selectWithLimit(item: T, maxCount: Int?) {
-    if (!contains(item) && (maxCount == null || size < maxCount)) {
-        add(item)
-    }
-}
+internal class MultipleSelection<T>(
+    private val selectedItems: SnapshotStateList<T>,
+    private val maxCount: Int?,
+    private val actionListener: DropdownActionListener<T>,
+) : MultipleSelectActionListener<T>, MultipleRemoveItemListener<T> {
 
-internal fun <T> multipleSelectActionListener(
-    selectedItemsList: SnapshotStateList<T>,
-    maxCount: Int?,
-): MultipleSelectActionListener<T> = object : MultipleSelectActionListener<T> {
-    override fun onSelect(item: T) = selectedItemsList.selectWithLimit(item, maxCount)
-    override fun onDeselect(item: T) { selectedItemsList.remove(item) }
-    override fun isSelected(item: T): Boolean = selectedItemsList.contains(item)
+    override fun isSelected(item: T): Boolean = selectedItems.contains(item)
+
+    fun isBlocked(item: T): Boolean =
+        maxCount != null && selectedItems.size >= maxCount && !isSelected(item)
+
+    override fun onSelect(item: T) {
+        if (isSelected(item) || isBlocked(item)) return
+        selectedItems.add(item)
+        actionListener.onItemSelect(item)
+    }
+
+    override fun onDeselect(item: T) {
+        if (selectedItems.remove(item)) actionListener.onItemDeselect(item)
+    }
+
+    override fun onRemove(item: T) = onDeselect(item)
+
+    fun toggle(item: T) = if (isSelected(item)) onDeselect(item) else onSelect(item)
 }

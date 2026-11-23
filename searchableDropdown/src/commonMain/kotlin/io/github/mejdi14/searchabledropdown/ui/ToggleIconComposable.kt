@@ -1,46 +1,54 @@
 package io.github.mejdi14.searchabledropdown.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.unit.Dp
 import io.github.mejdi14.searchabledropdown.data.ToggleIcon
 import org.jetbrains.compose.resources.painterResource
 
+private const val COLLAPSED_ROTATION = 180f
+private const val PULSE_SCALE = 0.5f
+private const val PULSE_HALF_MILLIS = 300
+
 @Composable
 internal fun ToggleIconComposable(
-    rotationAngle: Dp,
     expanded: Boolean,
     toggleIcon: ToggleIcon,
-    modifier: Modifier
 ) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 0f else COLLAPSED_ROTATION,
+        animationSpec = if (toggleIcon.animateRotation) spring() else snap(),
+        label = "toggleIconRotation",
+    )
     val scale = remember { Animatable(1f) }
     val isFirstComposition = remember { mutableStateOf(true) }
 
     LaunchedEffect(expanded) {
         if (isFirstComposition.value) {
             isFirstComposition.value = false
-        } else {
-
-            scale.animateTo(0.5f, animationSpec = TweenSpec(durationMillis = 300))
-            scale.animateTo(1f, animationSpec = TweenSpec(durationMillis = 300))
+        } else if (toggleIcon.animateScale) {
+            scale.animateTo(PULSE_SCALE, animationSpec = tween(PULSE_HALF_MILLIS))
+            scale.animateTo(1f, animationSpec = tween(PULSE_HALF_MILLIS))
         }
     }
     Icon(
         painter = painterResource(toggleIcon.iconDrawable),
         contentDescription = toggleIcon.contentDescription,
         tint = toggleIcon.iconTintColor,
-        modifier = modifier
+        modifier = toggleIcon.modifier
             .size(toggleIcon.iconSize)
             .scale(scale.value)
-            .rotate(rotationAngle.value)
+            .rotate(rotation)
     )
 }

@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import io.github.mejdi14.searchabledropdown.data.DropdownItemSeparator
 
 @Composable
-fun HorizontalDivider(itemSeparator: DropdownItemSeparator) {
+internal fun HorizontalDivider(itemSeparator: DropdownItemSeparator) {
     Box(
         modifier = itemSeparator.modifier.height(
             itemSeparator.height

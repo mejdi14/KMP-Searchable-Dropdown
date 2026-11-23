@@ -59,7 +59,7 @@ fun BotSquadDemo() {
             headerBackgroundColor = c.surface,
             contentBackgroundColor = c.surface,
             toggleIcon = ToggleIcon(iconTintColor = c.muted),
-            separationSpace = 45,
+            separationSpace = 16.dp,
             headerPlaceholder = {
                 Text(
                     "Assemble your robot squad", color = c.onSurface,

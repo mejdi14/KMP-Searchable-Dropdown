@@ -26,7 +26,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +45,10 @@ import androidx.compose.ui.zIndex
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
 import io.github.mejdi14.searchabledropdown.data.PopupAnimation
 import io.github.mejdi14.searchabledropdown.data.SelectionAnimation
-import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
-import io.github.mejdi14.searchabledropdown.helper.multipleSelectActionListener
+import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
 import io.github.mejdi14.searchabledropdown.ui.item.CustomMultipleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultMultipleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
@@ -65,17 +64,18 @@ private fun draggedRowTint(background: Color): Color {
 
 @Composable
 internal fun <T : Any> DropdownItemsList(
-    searchSettings: SearchSettings<T>,
     filteredItems: List<T>,
     selectedItem: MutableState<T?>,
     expanded: MutableState<Boolean>,
     itemContentConfig: ItemContentConfig<T>,
     dropdownConfig: DropdownConfig<T>,
-    selectedItemsList: SnapshotStateList<T>,
+    selection: MultipleSelection<T>,
     canReorder: Boolean = false,
     onMove: (from: Int, to: Int) -> Unit = { _, _ -> },
 ) {
     val listState = rememberLazyListState()
+    val currentItems by rememberUpdatedState(filteredItems)
+    val currentListener by rememberUpdatedState(dropdownConfig.dropdownActionListener)
 
     val dragTint = dropdownConfig.dragTintColor ?: draggedRowTint(dropdownConfig.contentBackgroundColor)
 
@@ -166,8 +166,10 @@ internal fun <T : Any> DropdownItemsList(
                     longPress.position.y.toInt() in it.offset..(it.offset + it.size)
                 } ?: return@awaitEachGesture
 
+                val grabbedItem = currentItems.getOrNull(hit.index) ?: return@awaitEachGesture
                 draggingIndex.value = hit.index
-                draggingItem.value = filteredItems.getOrNull(hit.index)
+                draggingItem.value = grabbedItem
+                currentListener.onDragStart(grabbedItem)
                 pointerY.value = longPress.position.y
 
                 grabOffset.value = longPress.position.y - (hit.offset + hit.size / 2f)
@@ -196,7 +198,6 @@ internal fun <T : Any> DropdownItemsList(
         state = listState,
         modifier = Modifier.fillMaxWidth().then(reorderModifier),
     ) {
-        searchSettings.searchActionListener.onSearchResults(filteredItems)
         itemsIndexed(filteredItems, key = itemKey) { index, item ->
             val isSelected = item == selectedItem.value
             val isDragging = canReorder && item == draggingItem.value
@@ -206,7 +207,7 @@ internal fun <T : Any> DropdownItemsList(
                     Modifier.clickable {
                         selectedItem.value = item
                         dropdownConfig.dropdownActionListener.onItemSelect(item)
-                        expanded.value = !expanded.value
+                        expanded.value = false
                     }
                 } else {
                     Modifier
@@ -252,10 +253,10 @@ internal fun <T : Any> DropdownItemsList(
                     Box(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
                         when (itemContentConfig) {
                             is SingleItemContentConfig ->
-                                SingleItemRow(item, itemContentConfig)
+                                SingleItemRow(item, selectedItem.value, itemContentConfig)
 
                             is MultipleItemContentConfig ->
-                                MultipleItemRow(item, itemContentConfig, selectedItemsList)
+                                MultipleItemRow(item, itemContentConfig, selection)
                         }
                     }
                     if (isDragging && dropdownConfig.showDragIcon) {
@@ -270,7 +271,7 @@ internal fun <T : Any> DropdownItemsList(
             }
             if (transferAnimation != null) {
                 TransferRow(
-                    selected = selectedItemsList.contains(item),
+                    selected = selection.isSelected(item),
                     animation = transferAnimation,
                     content = rowContent,
                 )
@@ -332,10 +333,11 @@ private fun VerticalScrollIndicator(
 @Composable
 private fun <T : Any> SingleItemRow(
     item: T,
+    selected: T?,
     config: SingleItemContentConfig<T>,
 ) {
     when (config) {
-        is SingleItemContentConfig.Custom -> config.content(item, null)
+        is SingleItemContentConfig.Custom -> config.content(item, selected)
         is SingleItemContentConfig.Default -> DefaultSingleItemComposable(item, config.defaultItem)
     }
 }
@@ -344,21 +346,16 @@ private fun <T : Any> SingleItemRow(
 private fun <T : Any> MultipleItemRow(
     item: T,
     config: MultipleItemContentConfig<T>,
-    selectedItemsList: SnapshotStateList<T>,
+    selection: MultipleSelection<T>,
 ) {
-    val maxCount = config.itemOptions().selectionMaxCount
-    val limitReached = maxCount != null && selectedItemsList.size >= maxCount && !selectedItemsList.contains(item)
-    Box(Modifier.alpha(if (limitReached) LIMIT_REACHED_ALPHA else 1f)) {
+    Box(Modifier.alpha(if (selection.isBlocked(item)) LIMIT_REACHED_ALPHA else 1f)) {
         when (config) {
             is MultipleItemContentConfig.Custom -> {
-                val listener = remember(selectedItemsList, config.options.selectionMaxCount) {
-                    multipleSelectActionListener(selectedItemsList, config.options.selectionMaxCount)
-                }
                 val bodyContent = @Composable {
-                    config.content(item, selectedItemsList.contains(item), listener)
+                    config.content(item, selection.isSelected(item), selection)
                 }
                 if (config.options.useDefaultSelector) {
-                    CustomMultipleItemComposable(item, config.options, selectedItemsList, bodyContent)
+                    CustomMultipleItemComposable(item, config.options, selection, bodyContent)
                 } else {
                     bodyContent()
                 }
@@ -368,7 +365,7 @@ private fun <T : Any> MultipleItemRow(
                 item,
                 config.defaultItemCustomization,
                 config.options,
-                selectedItemsList,
+                selection,
             )
         }
     }

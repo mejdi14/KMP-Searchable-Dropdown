@@ -1,21 +1,11 @@
 package io.github.mejdi14.searchabledropdown.data.listener
 
-abstract class DropdownActionListener {
-    open fun onExpandListener(isSelected: Boolean) {
+open class DropdownActionListener<T> {
+    open fun onExpandChange(expanded: Boolean) {}
 
-    }
+    open fun onItemSelect(item: T) {}
 
-    open fun <T> onItemSelect(item: T) {
+    open fun onItemDeselect(item: T) {}
 
-    }
-
-    open fun onLongPress() {
-
-    }
-
-    open fun onDragStart() {
-
-    }
+    open fun onDragStart(item: T) {}
 }
-
-val defaultDropdownActionListener = object : DropdownActionListener() {}

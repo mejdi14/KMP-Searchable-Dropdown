@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.github.mejdi14.searchabledropdown.data.listener.DropdownActionListener
-import io.github.mejdi14.searchabledropdown.data.listener.defaultDropdownActionListener
 import io.github.mejdi14.searchabledropdown.ui.EmptySearchPlaceholder
 import io.github.mejdi14.searchabledropdown.ui.icon.DragHandleIcon
 
@@ -27,14 +26,14 @@ data class DropdownConfig<T>(
     val horizontalPadding: Dp = 30.dp,
     val headerPlaceholder: @Composable ()-> Unit = {
         Text(
-            text = "Select your skill",
+            text = "Select an item",
             color = Color.Black,
             modifier = Modifier
                 .padding(vertical = 16.dp)
         )
     },
     val withItemSelection: Boolean = true,
-    val separationSpace: Int = 20,
+    val separationSpace: Dp = 8.dp,
     val popupPlacement: PopupPlacement = PopupPlacement.AUTO,
     val autoScrollToFit: Boolean = true,
     val fillHeightWhenKeyboardOpen: Boolean = false,
@@ -49,7 +48,7 @@ data class DropdownConfig<T>(
     },
     val footer: @Composable () -> Unit = {},
     val headerTrailing: (@Composable (expanded: Boolean, onToggle: () -> Unit) -> Unit)? = null,
-    val dropdownActionListener: DropdownActionListener = defaultDropdownActionListener,
+    val dropdownActionListener: DropdownActionListener<T> = DropdownActionListener(),
 
     val reorderEnabled: Boolean = false,
 
@@ -69,7 +68,7 @@ data class DropdownConfig<T>(
 
     val popupOffset: DpOffset = DpOffset.Zero,
 
-    val selectedItemBackgroundColor: Color = Color.Gray,
+    val selectedItemBackgroundColor: Color = Color(0x1F808080),
 
     val dismissOnOutsideTap: Boolean = true,
 

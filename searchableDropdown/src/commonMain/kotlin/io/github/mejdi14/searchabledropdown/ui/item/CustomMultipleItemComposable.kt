@@ -26,16 +26,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import io.github.mejdi14.searchabledropdown.data.enum.DefaultSelectorPosition
 import io.github.mejdi14.searchabledropdown.data.selection.CheckboxParams
-import io.github.mejdi14.searchabledropdown.helper.selectWithLimit
+import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
 
 @Composable
 internal fun <T : Any> CustomMultipleItemComposable(
     item: T,
     options: MultipleItemOptions,
-    selectedItemsList: MutableList<T>,
+    selection: MultipleSelection<T>,
     bodyContent: @Composable () -> Unit
 ) {
-    val selected = selectedItemsList.contains(item)
+    val selected = selection.isSelected(item)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -49,10 +49,7 @@ internal fun <T : Any> CustomMultipleItemComposable(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-            ) {
-                if (selected) selectedItemsList.remove(item)
-                else selectedItemsList.selectWithLimit(item, options.selectionMaxCount)
-            }
+            ) { selection.toggle(item) }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

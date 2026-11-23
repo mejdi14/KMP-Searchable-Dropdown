@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +41,8 @@ import io.github.mejdi14.searchabledropdown.data.DropdownConfig
 import io.github.mejdi14.searchabledropdown.data.search.SearchLocation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
+import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
+import io.github.mejdi14.searchabledropdown.helper.defaultSearchProperties
 import io.github.mejdi14.searchabledropdown.helper.filterOperation
 import io.github.mejdi14.searchabledropdown.ui.search.SearchArea
 
@@ -52,7 +55,7 @@ internal fun <T : Any> DropdownContentPopUp(
     items: List<T>,
     selectedItem: MutableState<T?>,
     itemContentConfig: ItemContentConfig<T>,
-    selectedItemsList: SnapshotStateList<T>,
+    selection: MultipleSelection<T>,
     onMove: (Int, Int) -> Unit,
     searchQuery: MutableState<String>,
     windowHeightPx: Int,
@@ -66,7 +69,8 @@ internal fun <T : Any> DropdownContentPopUp(
     val anchorTop = anchorBounds.top
     val anchorBottom = anchorBounds.bottom
     val anchorHeight = anchorBounds.height
-    val sep = dropdownConfig.separationSpace
+    val density = LocalDensity.current
+    val sep = with(density) { dropdownConfig.separationSpace.roundToPx() }
 
     val searchInHeader =
         searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.HEADER
@@ -74,7 +78,19 @@ internal fun <T : Any> DropdownContentPopUp(
     val searchInPopup =
         searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.POPUP
 
-    val density = LocalDensity.current
+    val filteredItems by remember(items, searchSettings, itemContentConfig) {
+        derivedStateOf {
+            filterOperation(
+                query = searchQuery.value,
+                items = items,
+                searchSettings = searchSettings,
+                fallbackProperties = itemContentConfig.defaultSearchProperties(),
+            )
+        }
+    }
+    LaunchedEffect(filteredItems, searchSettings.searchActionListener) {
+        searchSettings.searchActionListener.onSearchResults(filteredItems)
+    }
 
     val imeBottomPx = WindowInsets.ime.getBottom(density)
     val imeVisible = imeBottomPx > 0
@@ -137,15 +153,12 @@ internal fun <T : Any> DropdownContentPopUp(
     }
 
     val cardBody: @Composable ColumnScope.() -> Unit = {
-        if (searchSettings.searchEnabled &&
-            searchSettings.searchLocation == SearchLocation.POPUP
-        ) {
+        if (searchInPopup) {
             Column(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
                 SearchArea(searchQuery, searchSettings)
-                searchSettings.separator
+                searchSettings.separator()
             }
         }
-        val filteredItems = filterOperation(searchQuery, items, searchSettings)
 
         val canReorder = dropdownConfig.reorderEnabled && searchQuery.value.isEmpty()
         Box(Modifier.weight(1f, fill = false)) {
@@ -153,15 +166,14 @@ internal fun <T : Any> DropdownContentPopUp(
                 dropdownConfig.emptySearchPlaceholder()
             else
                 DropdownItemsList(
-                    searchSettings,
-                    filteredItems,
-                    selectedItem,
-                    expanded,
-                    itemContentConfig,
-                    dropdownConfig,
-                    selectedItemsList,
-                    canReorder,
-                    onMove,
+                    filteredItems = filteredItems,
+                    selectedItem = selectedItem,
+                    expanded = expanded,
+                    itemContentConfig = itemContentConfig,
+                    dropdownConfig = dropdownConfig,
+                    selection = selection,
+                    canReorder = canReorder,
+                    onMove = onMove,
                 )
         }
         dropdownConfig.footer()
