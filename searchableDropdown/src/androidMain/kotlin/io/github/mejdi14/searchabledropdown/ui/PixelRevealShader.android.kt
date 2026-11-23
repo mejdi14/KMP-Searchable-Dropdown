@@ -8,7 +8,11 @@ import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.asComposeRenderEffect
 
 internal actual fun createPixelRevealShader(source: String): PixelRevealShader? =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) AgslPixelRevealShader(source) else null
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        runCatching { AgslPixelRevealShader(source) }.getOrNull()
+    } else {
+        null
+    }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class AgslPixelRevealShader(source: String) : PixelRevealShader {

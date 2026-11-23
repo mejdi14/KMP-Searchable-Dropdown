@@ -7,7 +7,7 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 
 internal actual fun createPixelRevealShader(source: String): PixelRevealShader? =
-    SkiaPixelRevealShader(RuntimeEffect.makeForShader(source))
+    runCatching { SkiaPixelRevealShader(RuntimeEffect.makeForShader(source)) }.getOrNull()
 
 private class SkiaPixelRevealShader(private val runtimeEffect: RuntimeEffect) : PixelRevealShader {
     override fun effect(uniforms: PixelRevealUniforms): RenderEffect {
