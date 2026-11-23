@@ -1,91 +1,162 @@
-<h1 align="center">Welcome to KMP Searchable Dropdown 👋</h1>
+<h1 align="center">KMP Searchable Dropdown</h1>
 
 <p align="center">
-  <a href="https://developer.android.com/guide/topics/manifest/uses-sdk-element">
-    <img src="https://img.shields.io/badge/API-15%2B-blue.svg?style=flat" alt="Minimum API Level" />
+  <a href="https://central.sonatype.com/artifact/io.github.mejdi14/KMP-Searchable-Dropdown">
+    <img src="https://img.shields.io/maven-central/v/io.github.mejdi14/KMP-Searchable-Dropdown" alt="Maven Central" />
   </a>
-  <a href="https://maven-badges.herokuapp.com/maven-central/com.example/your-library">
-    <img src="https://maven-badges.herokuapp.com/maven-central/com.example/your-library/badge.svg" alt="Maven Central" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0" />
   </a>
-  <a href="https://opensource.org/licenses/MIT">
-    <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" />
-  </a>
-  <a href="https://android-arsenal.com/">
-    <img src="https://img.shields.io/badge/Android%20Arsenal-Searchable%20Dropdown-green.svg?style=flat" alt="Android Arsenal" />
-  </a>
+  <img src="https://img.shields.io/badge/Compose%20Multiplatform-1.7-4285F4" alt="Compose Multiplatform 1.7" />
+  <img src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Desktop%20%7C%20Web-lightgrey" alt="Platforms" />
 </p>
 
-A searchable dropdown for **Compose Multiplatform** — Android, iOS, Desktop (JVM) and Web (wasmJs).
-Single or multi select, search in the header or in the popup, drag to reorder, ten reveal animations,
+A searchable dropdown for **Compose Multiplatform**: Android, iOS, Desktop (JVM) and Web (wasmJs).
+Single or multi select, search in the header or in the popup, drag to reorder, eleven reveal animations,
 and enough styling hooks to rebuild the dropdown from scratch.
 
-## ✨ Demo
+<p align="center">
+  <img src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/banner.webp" width="645" />
+</p>
 
-<div style="display: flex; justify-content: center; align-items: center;">
-  <img 
-    src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/banner.webp"
-    height="500"
-    width="645"
-    style="margin-right: 20px;"
-  />
-
-</div>
-
-
+**[Try the demos in your browser →](https://mejdi14.github.io/KMP-Searchable-Dropdown/)**
 
 ## Installation
 
-Add this to your module's `build.gradle` file (make sure the version matches the JitPack badge
-above):
+The library is published to Maven Central. Add it to your shared module:
 
-```gradle
-dependencies {
-	...
-	implementation("io.github.mejdi14:KMP-Searchable-Dropdown:1.1.0")
+```kotlin
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("io.github.mejdi14:KMP-Searchable-Dropdown:2.0.0")
+        }
+    }
 }
 ```
 
-## :fire:How to use
+Requirements: Kotlin 2.1+, Compose Multiplatform 1.7+, Android `minSdk` 24.
 
-``` kotlin
-/* use your own list of objects
-here I used this Data Class as an example:
-data class People(
-    val name: String,
-    val photo: DrawableResource,
-    val job: String
-)
-*/
+| Target | Artifact |
+|---|---|
+| Android | `KMP-Searchable-Dropdown-android` |
+| iOS (`iosArm64`, `iosSimulatorArm64`, `iosX64`) | `KMP-Searchable-Dropdown-ios*` |
+| Desktop (JVM) | `KMP-Searchable-Dropdown-desktop` |
+| Web (`wasmJs`) | `KMP-Searchable-Dropdown-wasm-js` |
+
+Gradle picks the right artifact per target from the root coordinate above.
+
+## Quick start
+
+```kotlin
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import io.github.mejdi14.searchabledropdown.data.DefaultDropdownItem
+import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
+import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
+import io.github.mejdi14.searchabledropdown.ui.SearchableDropdown
+
+data class Person(val name: String, val job: String)
+
 val people = listOf(
-    People("Arij", Res.drawable.student2, "Software engineer"),
-    People("Mejdi", Res.drawable.student1, "Software engineer"),
-    People("Sami", Res.drawable.student3, "Designer"),
-    )
+    Person("Arij", "Software engineer"),
+    Person("Mejdi", "Software engineer"),
+    Person("Sami", "Designer"),
+)
+
+@Composable
+fun PersonPicker() {
+    val selected = remember { mutableStateOf<Person?>(null) }
+
     SearchableDropdown(
         items = people,
-        searchSettings = SearchSettings(
-            searchProperties = listOf(
-                People::name,
-                People::job,
-            )
+        itemContentConfig = SingleItemContentConfig.Default(
+            DefaultDropdownItem(title = Person::name, subtitle = Person::job)
         ),
-        dropdownConfig = DropdownConfig(shape = RoundedCornerShape(8.dp)),
-        itemContentConfig = ItemContentConfig.Default(DefaultDropdownItem<Student>(title = Student::name)),
-        ),
+        modifier = Modifier.fillMaxWidth(),
+        searchSettings = SearchSettings(searchProperties = listOf(Person::name, Person::job)),
+        selectedItem = selected,
     )
+}
 ```
+
+If you leave `searchProperties` empty, the default item's `title` and `subtitle` are searched.
+
+## State and events
+
+`SearchableDropdown` hoists its state, so you can read it and drive it from your own code:
+
+| Parameter | Type | Purpose |
+|---|---|---|
+| `items` | `List<T>` | What the list shows. |
+| `itemContentConfig` | `ItemContentConfig<T>` | Single or multi select, default or custom rows (see below). |
+| `modifier` | `Modifier` | Applied to the header. The popup width follows the header width. |
+| `enabled` | `Boolean` | When `false`, the header is dimmed and won't open. |
+| `searchSettings` | `SearchSettings<T>` | Search behaviour and styling. |
+| `dropdownConfig` | `DropdownConfig<T>` | Everything else: colours, shape, popup, animation, listeners. |
+| `selectedItem` | `MutableState<T?>` | Single-select selection. |
+| `selectedItems` | `SnapshotStateList<T>` | Multi-select selection. |
+| `expanded` | `MutableState<Boolean>` | Whether the popup is open. Set it to open or close the dropdown yourself. |
+
+For callbacks, pass a `DropdownActionListener` through `DropdownConfig`:
+
+```kotlin
+DropdownConfig(
+    dropdownActionListener = object : DropdownActionListener<Person>() {
+        override fun onExpandChange(expanded: Boolean) {}
+        override fun onItemSelect(item: Person) {}
+        override fun onItemDeselect(item: Person) {}
+        override fun onDragStart(item: Person) {}
+    },
+    onReorder = { newOrder -> },
+)
+```
+
+`SearchSettings.searchActionListener` reports the query as it is typed (`onSearchTextWatcher`) and the
+matching items (`onSearchResults`).
+
+## Platform notes
+
+- Everything works on all four targets.
+- The `PopupAnimation.Pixels` reveal runs as a GPU shader on Android 13+, desktop and iOS. On web and on
+  older Android versions it falls back to drawing the cells on the CPU.
+- The Liquid glass page in the sample app is a demo, not part of the library.
+
+## Migrating from 1.x
+
+2.0 is a breaking release:
+
+- The package moved from `org.example.dropdown` to `io.github.mejdi14.searchabledropdown`. Update your imports.
+- `itemContentConfig` is now the second parameter, followed by the new `modifier`, `enabled`,
+  `selectedItems` and `expanded` parameters. Call sites that use named arguments keep compiling.
+- `DropdownActionListener` is generic (`DropdownActionListener<T>()`). `onExpandListener` is now
+  `onExpandChange`, `onItemSelect` receives a typed item, `onItemDeselect` and `onDragStart(item)` were
+  added, and the never-called `onLongPress` was removed.
+- `DropdownConfig.separationSpace` is a `Dp` (default `8.dp`) rather than raw pixels.
+- The dropdown no longer adds a 10 dp spacer below itself.
+- The chevron only pulses when `ToggleIcon.animateScale = true`, and `animateRotation = false` now snaps
+  instead of animating.
+- `SearchSettings.separator` is now drawn between the popup search field and the list. Pass
+  `separator = {}` to hide it.
+- Custom single-select rows receive the current selection as their second argument (it was always `null`).
+- 1.1.0's Android artifact merged a stray launcher activity into apps. That is fixed.
 
 ---
 
-# 🎬 Demos
+# Demos
 
-The sample app (`composeApp`) ships a gallery of demos — run it on any target to try them live.
+The sample app (`composeApp`) ships a gallery of demos. Run it on any target, or
+[open it in the browser](https://mejdi14.github.io/KMP-Searchable-Dropdown/).
 
-> **📹 Adding a demo video:** drop the file into `demo/` and replace the placeholder line under the
-> matching heading with either
-> `<img src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/<file>.gif" width="300" />`
-> for a GIF, or a `<video src="..." width="300" controls></video>` tag for an mp4.
-> The `<!-- demo-video: <route> -->` comments mark each slot.
+<!--
+Adding a demo video: drop the file into demo/ and put
+<img src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/<file>.gif" width="300" />
+or a <video src="..." width="300" controls></video> tag on the line after the matching
+demo-video marker.
+-->
 
 ## Search
 
@@ -93,19 +164,16 @@ The sample app (`composeApp`) ships a gallery of demos — run it on any target 
 A search bar sits at the top of the popup and filters as you type.
 
 <!-- demo-video: search_popup -->
-_🎥 Video coming soon_
 
 ### Search in the header
-The search field is hosted in the header itself, turning the dropdown into a command-palette style input.
+The search field lives in the header and takes focus when the dropdown opens, like a command palette.
 
 <!-- demo-video: search_header -->
-_🎥 Video coming soon_
 
 ### No search
 Turn search off entirely for short lists.
 
 <!-- demo-video: no_search -->
-_🎥 Video coming soon_
 
 ## Selection
 
@@ -113,35 +181,35 @@ _🎥 Video coming soon_
 Picked items animate out of the list and land in the header as chips.
 
 <!-- demo-video: multi_select -->
-_🎥 Video coming soon_
 
 ### Selection limit
-Cap how many items can be chosen; the rest stop accepting picks once the limit is reached.
+Cap how many items can be chosen. Once the limit is reached, the other rows stop accepting picks.
 
 <!-- demo-video: selection_limit -->
-_🎥 Video coming soon_
 
 ### Drag to reorder
-Long-press any row to drag it into a new position, with auto-scroll at the edges.
+Long-press a row to drag it into a new position, with auto-scroll at the edges.
 
 <!-- demo-video: reorder -->
-_🎥 Video coming soon_
 
 ## Motion
 
 ### Reveal animations
-Ten ways to reveal and hide the popup, including staggered item entrances.
+Eleven ways to reveal and hide the popup, including staggered item entrances.
 
 <!-- demo-video: animations -->
-_🎥 Video coming soon_
+
+### Stacked picker
+Rows fan out from behind the selected card.
+
+<!-- demo-video: stack_picker -->
 
 ## Layout
 
 ### Auto placement
-Opens above or below the field — whichever fits — and scrolls itself into view when space is tight.
+Opens above or below the field, whichever fits, and scrolls itself into view when space is tight.
 
 <!-- demo-video: placement -->
-_🎥 Video coming soon_
 
 ## Custom
 
@@ -149,109 +217,101 @@ _🎥 Video coming soon_
 A refracting glass panel over a photo backdrop (real backdrop refraction on Android via AGSL).
 
 <!-- demo-video: liquid_glass -->
-_🎥 Video coming soon_
 
 ### Profile menu
 A themed avatar menu with staggered items and a sun/moon theme toggle.
 
 <!-- demo-video: profile_menu -->
-_🎥 Video coming soon_
 
 ### Command palette
 Grouped sections, live file search and a toast on run.
 
 <!-- demo-video: command_palette -->
-_🎥 Video coming soon_
 
 ### Pill navbar
 A compact capsule that expands into a searchable list.
 
 <!-- demo-video: pill_navbar -->
-_🎥 Video coming soon_
 
 ---
 
-Search Settings
------
+# Configuration reference
 
-## Fields Table for `SearchSettings`
+## `SearchSettings`
 
-| Field                  | Type                        | Default Value                              | Description                                                                 |
-|------------------------|-----------------------------|--------------------------------------------|-----------------------------------------------------------------------------|
-| `searchEnabled`        | `Boolean`                   | `true`                                     | Whether search is enabled (also controls its visibility).                   |
-| `searchProperties`     | `List<KProperty1<T, *>>`    | `emptyList()`                              | The properties of your object that are searched.                            |
-| `separator`            | `@Composable () -> Unit`    | `{ SearchSeparator() }`                    | Separator drawn between the search field and the items.                     |
-| `searchIcon`           | `SearchIcon`                | `SearchIcon()`                             | The magnifier icon (drawable, tint, size).                                  |
-| `clearSearchIcon`      | `SearchIcon`                | `SearchIcon(cross_icon, Color(0xFF9E9E9E))` | The icon that clears the current query.                                     |
-| `searchInput`          | `SearchInput`               | `SearchInput()`                            | Placeholder, text colour, keyboard options for the input.                   |
-| `searchType`           | `SearchType`                | `SearchType.CONTAINS`                      | Matching strategy (`CONTAINS`, `STARTS_WITH`, …).                           |
-| `ignoreCase`           | `Boolean`                   | `true`                                     | Whether matching is case-insensitive.                                       |
-| `searchLocation`       | `SearchLocation`            | `SearchLocation.POPUP`                     | `POPUP` puts the field above the results, `HEADER` puts it in the field.     |
-| `searchActionListener` | `SearchActionListener<T>`   | no-op                                      | Callbacks for query changes and match results.                              |
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `searchEnabled` | `Boolean` | `true` | Whether search is shown at all. |
+| `searchProperties` | `List<KProperty1<T, *>>` | `emptyList()` | Properties matched against the query. Empty falls back to the default item's title and subtitle, then `toString()`. |
+| `separator` | `@Composable () -> Unit` | hairline | Drawn between the popup search field and the list. |
+| `searchIcon` | `SearchIcon` | `SearchIcon()` | The magnifier icon (drawable, tint, size). |
+| `clearSearchIcon` | `SearchIcon` | cross icon | The icon that clears the query. |
+| `searchInput` | `SearchInput` | `SearchInput()` | Placeholder, text colour and keyboard options. |
+| `searchType` | `SearchType` | `CONTAINS` | `CONTAINS`, `EXACT`, `STARTS_WITH`, `ENDS_WITH` or `REGEX`. An invalid regex matches nothing. |
+| `ignoreCase` | `Boolean` | `true` | Case-insensitive matching. |
+| `searchLocation` | `SearchLocation` | `POPUP` | `POPUP` puts the field above the results, `HEADER` puts it in the header. |
+| `searchActionListener` | `SearchActionListener<T>` | no-op | Query and result callbacks. |
+| `focusSearchOnOpen` | `Boolean` | `true` for `HEADER`, `false` for `POPUP` | Focus the search field as soon as the dropdown opens. |
 
-Dropdown Config
------
+## `DropdownConfig`
 
-## Fields Table for `DropdownConfig`
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `headerBackgroundColor` | `Color` | `Color.White` | Background of the header. |
+| `headerHeight` | `Dp` | `60.dp` | Height of the header row. |
+| `contentBackgroundColor` | `Color` | `Color.White` | Background of the popup card. |
+| `shape` | `Shape` | `RoundedCornerShape(20.dp)` | Shape of the header and the popup. |
+| `maxHeight` | `Dp` | `300.dp` | Maximum popup height. |
+| `dropdownShadow` | `DropdownShadow` | `DropdownShadow(shape)` | Shadow on/off, elevation and shape. |
+| `horizontalPadding` | `Dp` | `30.dp` | Horizontal padding in the header and the rows. |
+| `headerPlaceholder` | `@Composable () -> Unit` | "Select an item" | Shown while nothing is selected. |
+| `withItemSelection` | `Boolean` | `true` | Whether tapping a row selects it (single select). |
+| `separationSpace` | `Dp` | `8.dp` | Gap between the header and the popup. |
+| `popupPlacement` | `PopupPlacement` | `AUTO` | `AUTO`, `BELOW` or `ABOVE`. |
+| `autoScrollToFit` | `Boolean` | `true` | Scrolls the header into view so the popup has room. |
+| `fillHeightWhenKeyboardOpen` | `Boolean` | `false` | Let the popup fill the space above the keyboard. |
+| `toggleIcon` | `ToggleIcon` | `ToggleIcon()` | The chevron and its rotation and pulse animations. |
+| `itemSeparator` | `DropdownItemSeparator` | hidden | Divider between rows. |
+| `showScrollIndicator` | `Boolean` | `true` | Thin scroll indicator inside the list. |
+| `scrollIndicatorColor` | `Color` | `Color(0x66888888)` | Colour of that indicator. |
+| `borderBrush` | `Brush?` | `null` | Optional border on the header and the popup. |
+| `borderWidth` | `Dp` | `1.dp` | Width of that border. |
+| `emptySearchPlaceholder` | `@Composable () -> Unit` | "No results found" | Shown when the search matches nothing. |
+| `footer` | `@Composable () -> Unit` | `{}` | Pinned footer at the bottom of the popup. |
+| `headerTrailing` | `(@Composable (expanded, onToggle) -> Unit)?` | `null` | Replaces the chevron / clear slot. |
+| `dropdownActionListener` | `DropdownActionListener<T>` | no-op | Open, close, select, deselect and drag callbacks. |
+| `reorderEnabled` | `Boolean` | `false` | Long-press drag to reorder. |
+| `dragTintColor` | `Color?` | `null` | Row tint while dragging. Defaults to a shade of the popup colour. |
+| `showDragIcon` | `Boolean` | `false` | Show a drag handle on the dragged row. |
+| `dragIndicatorIcon` | `@Composable () -> Unit` | `DragHandleIcon()` | That drag handle. |
+| `reorderKey` | `(T) -> Any` | `hashCode()` | Stable key per item, used for reordering and animations. |
+| `onReorder` | `(List<T>) -> Unit` | `{}` | Called with the new order after a drag. |
+| `popupWidth` | `Dp?` | `null` | Fixed popup width. Defaults to the header width. |
+| `popupHorizontalAlignment` | `Alignment.Horizontal` | `Start` | Aligns the popup against the header. |
+| `popupOffset` | `DpOffset` | `DpOffset.Zero` | Nudges the popup from its computed position. |
+| `selectedItemBackgroundColor` | `Color` | `Color(0x1F808080)` | Highlight behind the selected row. |
+| `dismissOnOutsideTap` | `Boolean` | `true` | Tapping outside closes the popup. |
+| `popupAnimation` | `PopupAnimation` | `None` | How the popup reveals and hides. |
+| `contentContainer` | `(@Composable (Modifier, content) -> Unit)?` | `null` | Wrap the popup card in your own container. |
 
-| Field                        | Type                                                        | Default                       | Description                                                            |
-|------------------------------|-------------------------------------------------------------|-------------------------------|------------------------------------------------------------------------|
-| `headerBackgroundColor`      | `Color`                                                     | `Color.White`                 | Background of the closed header.                                       |
-| `headerHeight`               | `Dp`                                                        | `60.dp`                       | Height of the header row.                                              |
-| `contentBackgroundColor`     | `Color`                                                     | `Color.White`                 | Background of the popup card.                                          |
-| `shape`                      | `Shape`                                                     | `RoundedCornerShape(20.dp)`   | Shape of both the header and the popup.                                |
-| `maxHeight`                  | `Dp`                                                        | `300.dp`                      | Maximum height of the popup.                                           |
-| `dropdownShadow`             | `DropdownShadow`                                            | `DropdownShadow(shape)`       | Shadow elevation and shape.                                            |
-| `horizontalPadding`          | `Dp`                                                        | `30.dp`                       | Horizontal padding inside the header and the rows.                     |
-| `headerPlaceholder`          | `@Composable () -> Unit`                                    | `{ Text(…) }`                 | Shown while nothing is selected.                                       |
-| `withItemSelection`          | `Boolean`                                                   | `true`                        | Whether tapping a row selects it (single select).                      |
-| `separationSpace`            | `Int`                                                       | `20`                          | Gap in **pixels** between the header and the popup.                    |
-| `popupPlacement`             | `PopupPlacement`                                            | `AUTO`                        | `AUTO`, `BELOW` or `ABOVE`.                                            |
-| `autoScrollToFit`            | `Boolean`                                                   | `true`                        | Scrolls the header into view so the popup has room.                    |
-| `fillHeightWhenKeyboardOpen` | `Boolean`                                                   | `false`                       | Let the popup fill the space left above the keyboard.                  |
-| `toggleIcon`                 | `ToggleIcon`                                                | `ToggleIcon()`                | The chevron, including its rotation animation.                         |
-| `itemSeparator`              | `DropdownItemSeparator`                                     | `DropdownItemSeparator()`     | Divider drawn between rows.                                            |
-| `showScrollIndicator`        | `Boolean`                                                   | `true`                        | Thin scroll indicator inside the list.                                 |
-| `scrollIndicatorColor`       | `Color`                                                     | `Color(0x66888888)`           | Colour of the indicator thumb.                                         |
-| `borderBrush`                | `Brush?`                                                    | `null`                        | Optional gradient border on the header and the popup.                  |
-| `borderWidth`                | `Dp`                                                        | `1.dp`                        | Width of that border.                                                  |
-| `emptySearchPlaceholder`     | `@Composable () -> Unit`                                    | `{ EmptySearchPlaceholder() }`| Shown when the search returns nothing.                                 |
-| `footer`                     | `@Composable () -> Unit`                                    | `{}`                          | Pinned footer at the bottom of the popup.                              |
-| `headerTrailing`             | `(@Composable (expanded, onToggle) -> Unit)?`               | `null`                        | Replaces the default chevron / clear slot.                             |
-| `dropdownActionListener`     | `DropdownActionListener`                                    | default                       | Open, close and item-select callbacks.                                 |
-| `reorderEnabled`             | `Boolean`                                                   | `false`                       | Long-press drag to reorder the list.                                   |
-| `dragTintColor`              | `Color?`                                                    | `null`                        | Row tint while a row is being dragged.                                 |
-| `showDragIcon`               | `Boolean`                                                   | `false`                       | Show a drag handle on the dragged row.                                 |
-| `dragIndicatorIcon`          | `@Composable () -> Unit`                                    | `{ DragHandleIcon() }`        | That drag handle.                                                      |
-| `reorderKey`                 | `(T) -> Any`                                                | `{ it.hashCode() }`           | Stable key used while reordering.                                      |
-| `onReorder`                  | `(List<T>) -> Unit`                                         | `{}`                          | Called with the new order after a drag.                                |
-| `popupWidth`                 | `Dp?`                                                       | `null`                        | Fixed popup width; defaults to the header width.                       |
-| `popupHorizontalAlignment`   | `Alignment.Horizontal`                                      | `Start`                       | Aligns the popup against the header.                                   |
-| `popupOffset`                | `DpOffset`                                                  | `DpOffset.Zero`               | Nudges the popup from its computed position.                           |
-| `selectedItemBackgroundColor`| `Color`                                                     | `Color.Gray`                  | Highlight behind the selected row.                                     |
-| `dismissOnOutsideTap`        | `Boolean`                                                   | `true`                        | Tapping outside closes the popup.                                      |
-| `popupAnimation`             | `PopupAnimation`                                            | `PopupAnimation.None`         | How the popup reveals and hides.                                       |
-| `contentContainer`           | `(@Composable (Modifier, content) -> Unit)?`                | `null`                        | Wrap the popup card in your own container.                             |
+## Popup animations
 
-Popup Animations
------
+Set `DropdownConfig(popupAnimation = …)`:
 
-Set `DropdownConfig(popupAnimation = …)` to pick how the popup appears and disappears.
-
-| Animation                 | Effect                                                            |
-|---------------------------|-------------------------------------------------------------------|
-| `PopupAnimation.None`     | No transition.                                                     |
-| `Fade(durationMillis)`    | Cross-fades in and out.                                            |
-| `Slide(offset, duration)` | Slides in from the anchored edge.                                  |
-| `Scale(initialScale, …)`  | Scales out of the field.                                           |
-| `Expand(duration)`        | Expands vertically.                                                |
-| `Unfold(duration)`        | Folds open around the X axis.                                      |
-| `Circular(duration)`      | Circular clip reveal.                                              |
-| `Pixels(tint, cellSize, …)` | Tinted pixels sweep in from the field and resolve into the popup (AGSL shader on Android 13+, Skia on desktop). |
-| `Stairs(…)`               | Items step in one after another.                                   |
-| `Cascade(…)`              | Items cascade in with a longer offset.                             |
-| `Flip(…)`                 | Items flip in one by one.                                          |
-| `Custom(enter, exit)`     | Any Compose `EnterTransition` / `ExitTransition` you like.         |
+| Animation | Effect |
+|---|---|
+| `PopupAnimation.None` | No transition. |
+| `Fade(durationMillis)` | Cross-fades in and out. |
+| `Slide(offset, durationMillis)` | Slides in from the anchored edge. |
+| `Scale(initialScale, durationMillis)` | Scales out of the field. |
+| `Expand(durationMillis)` | Expands vertically. |
+| `Unfold(durationMillis)` | Folds open around the X axis. |
+| `Circular(durationMillis)` | Circular clip reveal. |
+| `Pixels(tint, cellSize, enterMillis, exitMillis)` | Tinted pixels sweep in from the field and resolve into the popup. |
+| `Stairs(…)` | Items step in one after another. |
+| `Cascade(…)` | Items cascade in with a longer offset. |
+| `Flip(…)` | Items flip in one by one. |
+| `Custom(enter, exit)` | Any Compose `EnterTransition` / `ExitTransition`. |
 
 ```kotlin
 DropdownConfig(
@@ -259,150 +319,120 @@ DropdownConfig(
 )
 ```
 
-ItemContentConfig Guide
------
+## Item content
 
+`ItemContentConfig` picks the selection mode and how rows are drawn.
 
-The ItemContentConfig class (and its subtypes) allows you to configure how items in your dropdown are displayed. Depending on your use case, you can choose:
+### Single select, default rows
 
-Single Item Selection – Only one item can be chosen.
-Multi-Item Selection – Multiple items can be chosen at once.
-Within each selection mode, there are two approaches to rendering items:
-
-Default Content: Use a predefined layout with minimal setup.
-Custom Content: Fully control the composable layout of your items (and optionally the header).
-Below, you’ll find an overview of each approach in a format similar to the one shown for single-item usage.
-
-## Single Item Selection
-### Default Content
-If you want a quick, predefined appearance (title, optional subtitle, and optional icon), you can pass a DefaultDropdownItem to a Default configuration. This is the easiest way to get started—just map the fields (e.g., title, subtitle) to your data’s properties.
-<img 
-    src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/output_demo.gif"
-    height="500"
-    width="255"
-    style="margin-right: 20px;"
-  />
-
-``` kotlin
-val defaultConfig = SingleItemContentConfig.Default(
+```kotlin
+SingleItemContentConfig.Default(
     defaultItem = DefaultDropdownItem(
         title = Person::name,
         subtitle = Person::job,
-        withIcon = true
-    )
-)
-```
-<p align="center"> <img src="https://github.com/mejdi14/KMP-Searchable-Dropdown/blob/main/demo/demo_image.jpg" alt="Default Content Demo" width="400" /> </p>
-Tip: You can hide the subtitle or the icon if you don’t need them by simply not providing those properties.
-
-### Custom Content
-For maximum flexibility, use Custom. You’ll define a composable function for the content (how each item appears) and optionally a separate header layout (how the selected item is shown in the closed dropdown state).
-
-``` kotlin
-val customConfig = SingleItemContentConfig.Custom(
-    content = { person, _ ->
-        // Define each item's row layout here
-    },
-    header = { person, _ ->
-        // Define how to show the selected item in the header
-    }
-)
-```
-
-Key Point: If you omit the header parameter, it will use the same composable as content. This is perfect when you want both the dropdown items and the header to look the same.
-
-## Multi-Item Selection
-###  Default Content (Multi)
-Multi-selection also supports a Default approach. You can still provide something like a DefaultDropdownItem for consistency, but with multiple selections in mind. Additionally, you can tweak multi-selection options—such as the maximum number of items a user can select or whether to show a built-in checkbox.
-
-<img 
-    src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/output.gif"
-    height="500"
-    width="455"
-    style="margin-right: 20px;"
-  />
-
-``` kotlin
-val multipleDefaultConfig = MultipleItemContentConfig.Default(
-    defaultItemCustomization = DefaultDropdownItem(
-        title = Person::name,
-        subtitle = Person::job,
-        withIcon = true
-    ),
-    options = MultipleItemOptions(
-        selectionMaxCount = 3,       // For example, limit to 3 selections
-        useDefaultSelector = true    // Enable built-in checkboxes/icons
+        withIcon = true,
     )
 )
 ```
 
-Info: This gives you a quick setup where each selected item is managed automatically, and the dropdown shows a checkbox or icon by default.
+<img src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/output_demo.gif" height="500" />
 
-###  Custom Content (Multi)
-When you need full control over each item’s layout (including how you indicate “selected” vs. “not selected”), as well as how selected items appear in the header, choose Custom.
+### Single select, custom rows
 
-``` kotlin
-val multipleCustomConfig = MultipleItemContentConfig.Custom(
-    content = { person, isSelected, multipleSelectActionListener ->
-        // Define how each item row should look,
-        // and call `onSelect` or `onDeselect` on click.
-    },
-    header = { person, selectedPerson, removeItemListener ->
-        // Define how each selected item appears
-        // in the header (e.g. chips or horizontal list).
-    },
-    options = MultipleItemOptions(
-        selectionMaxCount = 5,
-        useDefaultSelector = false
-    )
+```kotlin
+SingleItemContentConfig.Custom(
+    content = { person, selected -> },
+    header = { person, selected -> },
 )
 ```
 
+`selected` is the current selection, so a row can compare itself with it. If you omit `header`, the header
+reuses `content`.
 
+### Multi select, default rows
 
-You receive isSelected for each item, so you can visually reflect the selection state.
+```kotlin
+MultipleItemContentConfig.Default(
+    defaultItemCustomization = DefaultDropdownItem(title = Person::name, subtitle = Person::job),
+    options = MultipleItemOptions(selectionMaxCount = 3),
+)
+```
 
-The multipleSelectActionListener helps you handle toggling (select/deselect) with a simple function call.
+The whole row toggles selection. Selected items show up as removable chips in the header, and are
+available in `selectedItems`.
 
-The header composable is called for each selected item if you want to display them (like chips or icons) above the list.
+<img src="https://raw.githubusercontent.com/mejdi14/KMP-Searchable-Dropdown/main/demo/output.gif" height="500" />
 
-### Extras: `MultipleItemOptions`
+### Multi select, custom rows
 
-| Field                        | Type                                      | Default                     | Description                                               |
-|------------------------------|-------------------------------------------|-----------------------------|-----------------------------------------------------------|
-| `selectionMaxCount`          | `Int?`                                    | `null`                      | Caps how many items can be selected.                      |
-| `useDefaultSelector`         | `Boolean`                                 | `false`                     | Shows the built-in selector next to each row.             |
-| `defaultSelectorPosition`    | `DefaultSelectorPosition`                 | `START`                     | Puts that selector at the start or the end of the row.    |
-| `defaultCheckboxParams`      | `CheckboxParams`                          | `CheckboxParams()`          | Colours and size of the default selector.                 |
-| `selectedIcon`               | `(@Composable (selected: Boolean) -> Unit)?` | `null`                   | Use your own icon instead of the default selector.        |
-| `highlightSelectedBackground`| `Boolean`                                 | `true`                      | Whether selected rows get a background.                   |
-| `selectedBackgroundColor`    | `Color`                                   | `Color(0x1F808080)`         | That background colour.                                   |
-| `selectedBackgroundShape`    | `Shape`                                   | `RoundedCornerShape(14.dp)` | Shape of the selected-row highlight.                      |
-| `selectionAnimation`         | `SelectionAnimation`                      | `SelectionAnimation.None`   | How an item animates as it moves into the header.         |
+```kotlin
+MultipleItemContentConfig.Custom(
+    content = { person, isSelected, selectListener ->
+        // call selectListener.onSelect(person) or onDeselect(person)
+    },
+    header = { person, _, removeListener ->
+        // call removeListener.onRemove(person) from your chip
+    },
+    options = MultipleItemOptions(selectionMaxCount = 5),
+)
+```
 
-## Upcoming Features
+### `MultipleItemOptions`
 
-Here's what's coming next:
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `selectionMaxCount` | `Int?` | `null` | Caps how many items can be selected. |
+| `useDefaultSelector` | `Boolean` | `false` | For custom rows: wrap them with the built-in selector and make the row toggle. |
+| `defaultSelectorPosition` | `DefaultSelectorPosition` | `START` | Puts the selector at the start or the end of the row. |
+| `defaultCheckboxParams` | `CheckboxParams` | `CheckboxParams()` | Colours and size of the default selector. |
+| `selectedIcon` | `(@Composable (selected: Boolean) -> Unit)?` | `null` | Your own selector icon. |
+| `highlightSelectedBackground` | `Boolean` | `true` | Whether selected rows get a background. |
+| `selectedBackgroundColor` | `Color` | `Color(0x1F808080)` | That background colour. |
+| `selectedBackgroundShape` | `Shape` | `RoundedCornerShape(14.dp)` | Shape of that background. |
+| `selectionAnimation` | `SelectionAnimation` | `None` | `CircularTransfer()` irises the picked row into a header chip. |
 
-If you have suggestions or feature requests, feel free to open an issue or contribute to the repository.
+---
 
+## Running the sample
 
-## 🤝 Contributing
+| Target | How |
+|---|---|
+| Android | Run the `composeApp` configuration from Android Studio. |
+| iOS | Open `iosApp/iosApp.xcodeproj` in Xcode and run. |
+| Desktop | `./gradlew :composeApp:run` |
+| Web | `./gradlew :composeApp:wasmJsBrowserDevelopmentRun` |
 
-Contributions, issues and feature requests are welcome.<br />
-Feel free to check [issues page] if you want to contribute.<br />
+The build uses Gradle 8.9, which needs JDK 17 or 21. If your default JDK is newer, point `JAVA_HOME`
+at Android Studio's bundled JDK. The Xcode build phase does this automatically when `JAVA_HOME` is unset.
+
+Library tests: `./gradlew :searchableDropdown:desktopTest`.
+
+## Contributing
+
+Issues and pull requests are welcome on the
+[issue tracker](https://github.com/mejdi14/KMP-Searchable-Dropdown/issues).
+Release steps are in [RELEASING.md](RELEASING.md).
 
 ## Author
 
-👤 **Mejdi Hafiane**
+**Mejdi Hafiane**: [GitHub](https://github.com/mejdi14) · [Twitter](https://twitter.com/mejdi141)
 
-- profile: [@MejdiHafiane](https://twitter.com/mejdi141)
+If this library helped you, please ⭐️ the repository.
 
-## Show your support
+## License
 
-Please ⭐️ this repository if this project helped you!
+```
+Copyright 2025 Mejdi Hafiane
 
-## 📝 License
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
 
-Copyright © 2019 [Mejdi Hafiane](https://github.com/mejdi14).<br />
-This project is [MIT](https://github.com/mejdi14/readme-md-generator/blob/master/LICENSE) licensed.
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
