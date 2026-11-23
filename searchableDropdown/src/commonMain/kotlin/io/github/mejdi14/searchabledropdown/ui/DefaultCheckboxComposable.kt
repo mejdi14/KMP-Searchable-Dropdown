@@ -16,9 +16,7 @@ internal fun <T : Any> DefaultCheckboxComposable(
 ) {
     Checkbox(
         checked = selection.isSelected(item),
-        onCheckedChange = { checked ->
-            if (checked) selection.onSelect(item) else selection.onDeselect(item)
-        },
+        onCheckedChange = null,
         colors = CheckboxDefaults.colors(
             checkedColor = options.defaultCheckboxParams.checkedColor,
             uncheckedColor = options.defaultCheckboxParams.uncheckedColor,
