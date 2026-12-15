@@ -43,11 +43,11 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
+            api(compose.runtime)
+            api(compose.foundation)
             implementation(compose.material)
-            implementation(compose.ui)
-            implementation(compose.components.resources)
+            api(compose.ui)
+            api(compose.components.resources)
         }
         val desktopTest by getting {
             dependencies {
