@@ -49,6 +49,7 @@ import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
 import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
+import io.github.mejdi14.searchabledropdown.helper.uniqueKeys
 import io.github.mejdi14.searchabledropdown.ui.item.CustomMultipleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultMultipleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
@@ -90,8 +91,11 @@ internal fun <T : Any> DropdownItemsList(
     val transferAnimation = (itemContentConfig as? MultipleItemContentConfig<T>)
         ?.selectionAnimation as? SelectionAnimation.CircularTransfer
 
+    val itemKeys by remember(filteredItems, dropdownConfig.reorderKey) {
+        derivedStateOf { uniqueKeys(filteredItems, dropdownConfig.reorderKey) }
+    }
     val itemKey: ((Int, T) -> Any)? =
-        if (canReorder || transferAnimation != null) { _, item -> dropdownConfig.reorderKey(item) } else null
+        if (canReorder || transferAnimation != null) { index, _ -> itemKeys[index] } else null
 
     fun resetDrag() {
         draggingItem.value = null

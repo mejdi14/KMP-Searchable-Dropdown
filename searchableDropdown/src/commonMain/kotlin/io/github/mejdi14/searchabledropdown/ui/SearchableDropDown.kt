@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.Icon
@@ -58,6 +58,7 @@ import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
 import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
+import io.github.mejdi14.searchabledropdown.helper.uniqueKeys
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultHeaderChip
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.search.SearchArea
@@ -331,6 +332,9 @@ private fun <T : Any> RowScope.DropdownHeaderContent(
                 Box(Modifier.weight(1f)) { placeholder() }
             } else {
                 val transferAnimation = itemContentConfig.selectionAnimation as? SelectionAnimation.CircularTransfer
+                val chipKeys by remember(selectedItems, itemKey) {
+                    derivedStateOf { uniqueKeys(selectedItems, itemKey) }
+                }
                 val revealedKeys = remember { mutableSetOf<Any>() }
                 LazyRow(
                     modifier = Modifier.weight(1f).padding(vertical = 14.dp),
@@ -338,7 +342,7 @@ private fun <T : Any> RowScope.DropdownHeaderContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp)
                 ) {
-                    items(selectedItems, key = { itemKey(it) }) { currentItem ->
+                    itemsIndexed(selectedItems, key = { index, _ -> chipKeys[index] }) { index, currentItem ->
                         val chip: @Composable () -> Unit = {
                             when (itemContentConfig) {
                                 is MultipleItemContentConfig.Custom ->
@@ -353,7 +357,7 @@ private fun <T : Any> RowScope.DropdownHeaderContent(
                             }
                         }
                         if (transferAnimation != null) {
-                            val key = itemKey(currentItem)
+                            val key = chipKeys[index]
                             RevealChip(
                                 animation = transferAnimation,
                                 alreadyRevealed = key in revealedKeys,
