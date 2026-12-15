@@ -118,6 +118,12 @@ DropdownConfig(
 `SearchSettings.searchActionListener` reports the query as it is typed (`onSearchTextWatcher`) and the
 matching items (`onSearchResults`).
 
+## Keyboard
+
+While the dropdown is open, the up and down arrows move through the items, Enter picks the highlighted one
+and Escape closes the popup. This works from the search field as well as without search. Multi-select stays
+open so you can keep picking.
+
 ## Platform notes
 
 - Everything works on all four targets.
@@ -286,12 +292,13 @@ A compact capsule that expands into a searchable list.
 | `dragTintColor` | `Color?` | `null` | Row tint while dragging. Defaults to a shade of the popup colour. |
 | `showDragIcon` | `Boolean` | `false` | Show a drag handle on the dragged row. |
 | `dragIndicatorIcon` | `@Composable () -> Unit` | `DragHandleIcon()` | That drag handle. |
-| `reorderKey` | `(T) -> Any` | `hashCode()` | Stable key per item, used for reordering and animations. |
+| `reorderKey` | `(T) -> Any` | `hashCode()` | Stable key per item, used for reordering and animations. Repeated keys are told apart automatically. |
 | `onReorder` | `(List<T>) -> Unit` | `{}` | Called with the new order after a drag. |
 | `popupWidth` | `Dp?` | `null` | Fixed popup width. Defaults to the header width. |
 | `popupHorizontalAlignment` | `Alignment.Horizontal` | `Start` | Aligns the popup against the header. |
 | `popupOffset` | `DpOffset` | `DpOffset.Zero` | Nudges the popup from its computed position. |
 | `selectedItemBackgroundColor` | `Color` | `Color(0x1F808080)` | Highlight behind the selected row. |
+| `highlightedItemBackgroundColor` | `Color?` | 10% of the content colour | Highlight behind the row reached with the arrow keys. |
 | `dismissOnOutsideTap` | `Boolean` | `true` | Tapping outside closes the popup. |
 | `popupAnimation` | `PopupAnimation` | `None` | How the popup reveals and hides. |
 | `contentContainer` | `(@Composable (Modifier, content) -> Unit)?` | `null` | Wrap the popup card in your own container. |

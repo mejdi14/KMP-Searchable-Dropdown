@@ -71,6 +71,8 @@ data class DropdownConfig<T>(
 
     val selectedItemBackgroundColor: Color = Color(0x1F808080),
 
+    val highlightedItemBackgroundColor: Color? = null,
+
     val dismissOnOutsideTap: Boolean = true,
 
     val popupAnimation: PopupAnimation = PopupAnimation.None,

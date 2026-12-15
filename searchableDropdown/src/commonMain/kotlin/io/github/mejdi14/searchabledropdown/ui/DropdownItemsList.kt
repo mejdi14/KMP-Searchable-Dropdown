@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -58,6 +59,8 @@ private const val MAX_AUTO_SCROLL = 20f
 
 private const val LIMIT_REACHED_ALPHA = 0.4f
 
+private const val HIGHLIGHT_ALPHA = 0.1f
+
 private fun draggedRowTint(background: Color): Color {
     val overlay = if (background.luminance() > 0.5f) Color.Black else Color.White
     return lerp(background, overlay, 0.10f)
@@ -67,7 +70,8 @@ private fun draggedRowTint(background: Color): Color {
 internal fun <T : Any> DropdownItemsList(
     filteredItems: List<T>,
     selectedItem: MutableState<T?>,
-    expanded: MutableState<Boolean>,
+    highlightedIndex: Int,
+    onItemActivate: (T) -> Unit,
     itemContentConfig: ItemContentConfig<T>,
     dropdownConfig: DropdownConfig<T>,
     selection: MultipleSelection<T>,
@@ -80,6 +84,12 @@ internal fun <T : Any> DropdownItemsList(
     val currentListener by rememberUpdatedState(dropdownConfig.dropdownActionListener)
 
     val dragTint = dropdownConfig.dragTintColor ?: draggedRowTint(surfaceColor)
+
+    val highlightColor = dropdownConfig.highlightedItemBackgroundColor
+        ?: LocalContentColor.current.copy(alpha = HIGHLIGHT_ALPHA)
+    LaunchedEffect(highlightedIndex) {
+        if (highlightedIndex in filteredItems.indices) listState.scrollIntoView(highlightedIndex)
+    }
 
     val draggingItem = remember { mutableStateOf<T?>(null) }
     val draggingIndex = remember { mutableStateOf(-1) }
@@ -209,11 +219,7 @@ internal fun <T : Any> DropdownItemsList(
 
             val clickModifier =
                 if (dropdownConfig.withItemSelection && itemContentConfig is SingleItemContentConfig) {
-                    Modifier.selectable(selected = isSelected) {
-                        selectedItem.value = item
-                        dropdownConfig.dropdownActionListener.onItemSelect(item)
-                        expanded.value = false
-                    }
+                    Modifier.selectable(selected = isSelected) { onItemActivate(item) }
                 } else {
                     Modifier
                 }
@@ -252,6 +258,7 @@ internal fun <T : Any> DropdownItemsList(
                                 else -> Color.Transparent
                             }
                         )
+                        .background(if (index == highlightedIndex) highlightColor else Color.Transparent)
                         .then(clickModifier)
                 ) {
 

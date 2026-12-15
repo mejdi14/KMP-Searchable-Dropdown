@@ -22,13 +22,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -43,8 +47,6 @@ import io.github.mejdi14.searchabledropdown.data.search.SearchLocation
 import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
-import io.github.mejdi14.searchabledropdown.helper.defaultSearchProperties
-import io.github.mejdi14.searchabledropdown.helper.filterOperation
 import io.github.mejdi14.searchabledropdown.ui.search.SearchArea
 
 @Composable
@@ -54,6 +56,10 @@ internal fun <T : Any> DropdownContentPopUp(
     expanded: MutableState<Boolean>,
     searchSettings: SearchSettings<T>,
     items: List<T>,
+    filteredItems: List<T>,
+    highlightedIndex: Int,
+    onItemActivate: (T) -> Unit,
+    onKeyEvent: (KeyEvent) -> Boolean,
     selectedItem: MutableState<T?>,
     itemContentConfig: ItemContentConfig<T>,
     selection: MultipleSelection<T>,
@@ -83,16 +89,6 @@ internal fun <T : Any> DropdownContentPopUp(
     val searchInPopup =
         searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.POPUP
 
-    val filteredItems by remember(items, searchSettings, itemContentConfig) {
-        derivedStateOf {
-            filterOperation(
-                query = searchQuery.value,
-                items = items,
-                searchSettings = searchSettings,
-                fallbackProperties = itemContentConfig.defaultSearchProperties(),
-            )
-        }
-    }
     LaunchedEffect(filteredItems, searchSettings.searchActionListener) {
         searchSettings.searchActionListener.onSearchResults(filteredItems)
     }
@@ -173,7 +169,8 @@ internal fun <T : Any> DropdownContentPopUp(
                 DropdownItemsList(
                     filteredItems = filteredItems,
                     selectedItem = selectedItem,
-                    expanded = expanded,
+                    highlightedIndex = highlightedIndex,
+                    onItemActivate = onItemActivate,
                     itemContentConfig = itemContentConfig,
                     dropdownConfig = dropdownConfig,
                     selection = selection,
@@ -227,19 +224,29 @@ internal fun <T : Any> DropdownContentPopUp(
 
     if (!visibleState.currentState && !visibleState.targetState) return
 
+    val popupFocusable = !searchInHeader && (dropdownConfig.dismissOnOutsideTap || searchInPopup)
+    val searchTakesFocus = searchInPopup && searchSettings.focusSearchOnOpen
+
     Popup(
         popupPositionProvider = positionProvider,
         onDismissRequest = {
             if (!searchInHeader) expanded.value = false
         },
         properties = PopupProperties(
-            focusable = !searchInHeader && (dropdownConfig.dismissOnOutsideTap || searchInPopup),
+            focusable = popupFocusable,
             dismissOnClickOutside = !searchInHeader && dropdownConfig.dismissOnOutsideTap,
         )
     ) {
         val dismissInteraction = remember { MutableInteractionSource() }
+        val popupFocusRequester = remember { FocusRequester() }
+        if (popupFocusable && !searchTakesFocus) {
+            LaunchedEffect(popupFocusRequester) { popupFocusRequester.requestFocus() }
+        }
         Box(
             modifier = Modifier
+                .focusRequester(popupFocusRequester)
+                .onPreviewKeyEvent(onKeyEvent)
+                .focusTarget()
                 .width(popupWidth)
                 .then(
                     if (imeVisible) {

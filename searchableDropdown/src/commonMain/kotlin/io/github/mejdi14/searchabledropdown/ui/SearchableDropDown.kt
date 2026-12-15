@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -58,6 +60,8 @@ import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.MultipleItemContentConfig
 import io.github.mejdi14.searchabledropdown.data.selection.SingleItemContentConfig
 import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
+import io.github.mejdi14.searchabledropdown.helper.defaultSearchProperties
+import io.github.mejdi14.searchabledropdown.helper.filterOperation
 import io.github.mejdi14.searchabledropdown.helper.uniqueKeys
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultHeaderChip
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
@@ -165,9 +169,55 @@ fun <T : Any> SearchableDropdown(
     val searchInHeader = searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.HEADER
     val showHeaderSearch = searchInHeader && expanded.value
 
+    val filteredItems by remember(displayedItems, searchSettings, itemContentConfig) {
+        derivedStateOf {
+            filterOperation(
+                query = searchQuery.value,
+                items = displayedItems,
+                searchSettings = searchSettings,
+                fallbackProperties = itemContentConfig.defaultSearchProperties(),
+            )
+        }
+    }
+    val onItemActivate: (T) -> Unit = { item ->
+        when (itemContentConfig) {
+            is SingleItemContentConfig -> {
+                selectedItem.value = item
+                dropdownConfig.dropdownActionListener.onItemSelect(item)
+                expanded.value = false
+            }
+
+            is MultipleItemContentConfig -> selection.toggle(item)
+        }
+    }
+
+    val highlightedIndex = remember { mutableStateOf(NO_HIGHLIGHT) }
+    LaunchedEffect(expanded.value, searchQuery.value) { highlightedIndex.value = NO_HIGHLIGHT }
+    val onListKeyEvent: (KeyEvent) -> Boolean = { event ->
+        expanded.value && KeyboardNavigation(
+            highlightedIndex = highlightedIndex,
+            items = filteredItems,
+            startIndex = filteredItems.indexOf(selectedItem.value),
+            isReachable = { item ->
+                when (itemContentConfig) {
+                    is SingleItemContentConfig -> dropdownConfig.withItemSelection
+                    is MultipleItemContentConfig ->
+                        itemContentConfig.selectionAnimation !is SelectionAnimation.CircularTransfer ||
+                            !selection.isSelected(item)
+                }
+            },
+            onActivate = onItemActivate,
+            onDismiss = { expanded.value = false },
+        ).onKeyEvent(event)
+    }
+
     val headerColors = surfaceColors(dropdownConfig.headerBackgroundColor)
 
-    Box(modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
+    Box(
+        modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .onPreviewKeyEvent(onListKeyEvent)
+    ) {
         CompositionLocalProvider(LocalContentColor provides headerColors.content) {
             Row(
                 Modifier
@@ -289,6 +339,10 @@ fun <T : Any> SearchableDropdown(
             expanded = expanded,
             searchSettings = searchSettings,
             items = displayedItems,
+            filteredItems = filteredItems,
+            highlightedIndex = highlightedIndex.value,
+            onItemActivate = onItemActivate,
+            onKeyEvent = onListKeyEvent,
             selectedItem = selectedItem,
             itemContentConfig = itemContentConfig,
             selection = selection,
