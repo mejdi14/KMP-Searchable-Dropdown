@@ -1,7 +1,6 @@
 package io.github.mejdi14.searchabledropdown.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -18,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -209,7 +209,7 @@ internal fun <T : Any> DropdownItemsList(
 
             val clickModifier =
                 if (dropdownConfig.withItemSelection && itemContentConfig is SingleItemContentConfig) {
-                    Modifier.clickable {
+                    Modifier.selectable(selected = isSelected) {
                         selectedItem.value = item
                         dropdownConfig.dropdownActionListener.onItemSelect(item)
                         expanded.value = false
