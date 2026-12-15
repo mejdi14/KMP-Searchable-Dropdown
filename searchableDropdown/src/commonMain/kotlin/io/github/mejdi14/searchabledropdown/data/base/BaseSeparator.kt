@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.Dp
 
 abstract class BaseSeparator {
     abstract val showSeparator: Boolean
-    abstract val color: Color
+    abstract val color: Color?
     abstract val height: Dp
     abstract val modifier: Modifier
 }

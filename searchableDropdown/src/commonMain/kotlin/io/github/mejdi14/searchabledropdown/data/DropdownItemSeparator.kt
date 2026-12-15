@@ -9,7 +9,7 @@ import io.github.mejdi14.searchabledropdown.data.base.BaseSeparator
 
 data class DropdownItemSeparator(
     override val showSeparator: Boolean = false,
-    override val color: Color = Color.Black,
+    override val color: Color? = null,
     override val height: Dp = 0.3.dp,
     override val modifier: Modifier = Modifier.fillMaxWidth()
 ) : BaseSeparator()

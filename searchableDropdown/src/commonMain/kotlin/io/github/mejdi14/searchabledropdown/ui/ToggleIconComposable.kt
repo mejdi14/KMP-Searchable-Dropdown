@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +46,7 @@ internal fun ToggleIconComposable(
     Icon(
         painter = painterResource(toggleIcon.iconDrawable),
         contentDescription = toggleIcon.contentDescription,
-        tint = toggleIcon.iconTintColor,
+        tint = toggleIcon.iconTintColor ?: LocalContentColor.current,
         modifier = toggleIcon.modifier
             .size(toggleIcon.iconSize)
             .scale(scale.value)

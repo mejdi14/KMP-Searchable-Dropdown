@@ -135,6 +135,8 @@ matching items (`onSearchResults`).
 - `DropdownActionListener` is generic (`DropdownActionListener<T>()`). `onExpandListener` is now
   `onExpandChange`, `onItemSelect` receives a typed item, `onItemDeselect` and `onDragStart(item)` were
   added, and the never-called `onLongPress` was removed.
+- Colours you don't set now follow the Material theme instead of being fixed to white and black. The matching
+  `Color` properties are nullable, and `null` means "follow the theme".
 - `DropdownConfig.separationSpace` is a `Dp` (default `8.dp`) rather than raw pixels.
 - The dropdown no longer adds a 10 dp spacer below itself.
 - The chevron only pulses when `ToggleIcon.animateScale = true`, and `animateRotation = false` now snaps
@@ -257,9 +259,9 @@ A compact capsule that expands into a searchable list.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `headerBackgroundColor` | `Color` | `Color.White` | Background of the header. |
+| `headerBackgroundColor` | `Color?` | theme surface | Background of the header. |
 | `headerHeight` | `Dp` | `60.dp` | Height of the header row. |
-| `contentBackgroundColor` | `Color` | `Color.White` | Background of the popup card. |
+| `contentBackgroundColor` | `Color?` | theme surface | Background of the popup card. |
 | `shape` | `Shape` | `RoundedCornerShape(20.dp)` | Shape of the header and the popup. |
 | `maxHeight` | `Dp` | `300.dp` | Maximum popup height. |
 | `dropdownShadow` | `DropdownShadow` | `DropdownShadow(shape)` | Shadow on/off, elevation and shape. |
@@ -293,6 +295,13 @@ A compact capsule that expands into a searchable list.
 | `dismissOnOutsideTap` | `Boolean` | `true` | Tapping outside closes the popup. |
 | `popupAnimation` | `PopupAnimation` | `None` | How the popup reveals and hides. |
 | `contentContainer` | `(@Composable (Modifier, content) -> Unit)?` | `null` | Wrap the popup card in your own container. |
+
+## Colours and dark themes
+
+Colours you leave unset come from the Material (`androidx.compose.material`) theme: the header and the popup
+use its `surface` colour, and text, icons and separators pick a colour that is readable on top. If you set
+a background yourself, the content colour adapts to it. Material 3 apps should set
+`headerBackgroundColor` and `contentBackgroundColor`, for example to `MaterialTheme.colorScheme.surface`.
 
 ## Popup animations
 

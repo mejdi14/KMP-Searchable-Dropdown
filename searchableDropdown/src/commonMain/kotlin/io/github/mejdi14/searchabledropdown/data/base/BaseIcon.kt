@@ -7,7 +7,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 abstract class BaseIcon {
     abstract val iconDrawable: DrawableResource
-    abstract val iconTintColor: Color
+    abstract val iconTintColor: Color?
     abstract val contentDescription: String
     abstract val modifier: Modifier
     abstract val iconSize: Dp

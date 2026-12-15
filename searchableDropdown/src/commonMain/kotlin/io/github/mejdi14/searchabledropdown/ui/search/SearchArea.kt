@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalContentColor
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +36,8 @@ internal fun <T : Any> SearchArea(
     showInlineClear: Boolean = true,
 ) {
     val searchInput = searchSettings.searchInput
-    val textStyle = LocalTextStyle.current.copy(color = searchInput.inputTextColor)
+    val textColor = searchInput.inputTextColor ?: LocalContentColor.current
+    val textStyle = LocalTextStyle.current.copy(color = textColor)
     val focusRequester = remember { FocusRequester() }
     if (searchSettings.focusSearchOnOpen) {
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
@@ -48,7 +50,7 @@ internal fun <T : Any> SearchArea(
         },
         singleLine = true,
         textStyle = textStyle,
-        cursorBrush = SolidColor(searchInput.inputTextColor),
+        cursorBrush = SolidColor(textColor),
         keyboardOptions = searchInput.keyboardOptions,
         modifier = Modifier
             .fillMaxWidth()
@@ -90,7 +92,7 @@ internal fun ClearSearchButton(icon: SearchIcon, onClear: () -> Unit) {
         Icon(
             painter = painterResource(icon.iconDrawable),
             contentDescription = "Clear search",
-            tint = icon.iconTintColor,
+            tint = icon.iconTintColor ?: LocalContentColor.current,
             modifier = Modifier.size(18.dp),
         )
     }

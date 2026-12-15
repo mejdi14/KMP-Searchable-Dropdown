@@ -11,7 +11,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 data class ToggleIcon(
     override val iconDrawable: DrawableResource = Res.drawable.expand_less,
-    override val iconTintColor: Color = Color.Black,
+    override val iconTintColor: Color? = null,
     override val contentDescription: String = "toggle icon",
     override val modifier: Modifier = Modifier,
     override val iconSize: Dp = 20.dp,

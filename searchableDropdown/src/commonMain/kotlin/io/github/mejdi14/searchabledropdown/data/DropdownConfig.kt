@@ -2,6 +2,7 @@ package io.github.mejdi14.searchabledropdown.data
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.LocalContentColor
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,9 +18,9 @@ import io.github.mejdi14.searchabledropdown.ui.EmptySearchPlaceholder
 import io.github.mejdi14.searchabledropdown.ui.icon.DragHandleIcon
 
 data class DropdownConfig<T>(
-    val headerBackgroundColor: Color = Color.White,
+    val headerBackgroundColor: Color? = null,
     val headerHeight: Dp = 60.dp,
-    val contentBackgroundColor: Color = Color.White,
+    val contentBackgroundColor: Color? = null,
     val shape: Shape = RoundedCornerShape(20.dp),
     val maxHeight: Dp = 300.dp,
     val dropdownShadow: DropdownShadow = DropdownShadow(shape = shape),
@@ -27,7 +28,7 @@ data class DropdownConfig<T>(
     val headerPlaceholder: @Composable ()-> Unit = {
         Text(
             text = "Select an item",
-            color = Color.Black,
+            color = LocalContentColor.current,
             modifier = Modifier
                 .padding(vertical = 16.dp)
         )

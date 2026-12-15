@@ -23,7 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
@@ -162,110 +164,114 @@ fun <T : Any> SearchableDropdown(
     val searchInHeader = searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.HEADER
     val showHeaderSearch = searchInHeader && expanded.value
 
+    val headerColors = surfaceColors(dropdownConfig.headerBackgroundColor)
+
     Box(modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(dropdownConfig.headerHeight)
-                .then(
-                    if (dropdownConfig.dropdownShadow.showShadow) {
-                        Modifier.shadow(
-                            elevation = dropdownConfig.dropdownShadow.elevation,
-                            shape = dropdownConfig.shape,
+        CompositionLocalProvider(LocalContentColor provides headerColors.content) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(dropdownConfig.headerHeight)
+                    .then(
+                        if (dropdownConfig.dropdownShadow.showShadow) {
+                            Modifier.shadow(
+                                elevation = dropdownConfig.dropdownShadow.elevation,
+                                shape = dropdownConfig.shape,
+                            )
+                        } else Modifier
+                    )
+                    .background(
+                        color = headerColors.background,
+                        shape = dropdownConfig.shape,
+                    )
+                    .then(
+                        dropdownConfig.borderBrush?.let {
+                            Modifier.border(dropdownConfig.borderWidth, it, dropdownConfig.shape)
+                        } ?: Modifier
+                    )
+                    .bringIntoViewRequester(bringIntoViewRequester)
+                    .onGloballyPositioned { coordinates ->
+                        val position = coordinates.positionInWindow()
+                        val left = position.x.roundToInt()
+                        val top = position.y.roundToInt()
+                        val bounds = IntRect(
+                            left = left,
+                            top = top,
+                            right = left + coordinates.size.width,
+                            bottom = top + coordinates.size.height,
                         )
-                    } else Modifier
-                )
-                .background(
-                    color = dropdownConfig.headerBackgroundColor,
-                    shape = dropdownConfig.shape,
-                )
-                .then(
-                    dropdownConfig.borderBrush?.let {
-                        Modifier.border(dropdownConfig.borderWidth, it, dropdownConfig.shape)
-                    } ?: Modifier
-                )
-                .bringIntoViewRequester(bringIntoViewRequester)
-                .onGloballyPositioned { coordinates ->
-                    val position = coordinates.positionInWindow()
-                    val left = position.x.roundToInt()
-                    val top = position.y.roundToInt()
-                    val bounds = IntRect(
-                        left = left,
-                        top = top,
-                        right = left + coordinates.size.width,
-                        bottom = top + coordinates.size.height,
-                    )
-                    if (anchorBounds.value != bounds) anchorBounds.value = bounds
-                    val root = coordinates.findRootCoordinates().size
-                    if (rootSize.value != root) rootSize.value = root
-                }
-                .padding(horizontal = dropdownConfig.horizontalPadding)
-                .then(
-                    if (showHeaderSearch) Modifier
-                    else Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        enabled = enabled,
-                        role = Role.DropdownList,
-                        onClick = toggleExpanded,
-                    )
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showHeaderSearch) {
-                Box(Modifier.weight(1f)) {
-                    SearchArea(searchQuery, searchSettings, showInlineClear = false)
-                }
-            } else {
-                DropdownHeaderContent(
-                    itemContentConfig = itemContentConfig,
-                    selectedItem = selectedItem,
-                    selectedItems = selectedItems,
-                    selection = selection,
-                    placeholder = dropdownConfig.headerPlaceholder,
-                    itemKey = dropdownConfig.reorderKey,
-                    popupOpen = expanded.value,
-                )
-            }
-            Spacer(Modifier.width(5.dp))
-
-            val headerTrailing = dropdownConfig.headerTrailing
-            if (headerTrailing != null) {
-                headerTrailing(expanded.value, toggleExpanded)
-                return@Row
-            }
-
-            val showClearInsteadOfChevron = showHeaderSearch && searchQuery.value.isNotEmpty()
-            if (showClearInsteadOfChevron) {
-                Box(
-                    modifier = Modifier.size(20.dp).clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Button,
-                    ) {
-                        searchQuery.value = ""
-                    },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(searchSettings.clearSearchIcon.iconDrawable),
-                        contentDescription = searchSettings.clearSearchIcon.contentDescription,
-                        tint = dropdownConfig.toggleIcon.iconTintColor,
-                        modifier = Modifier.size(dropdownConfig.toggleIcon.iconSize),
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier.size(20.dp).clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        enabled = enabled,
-                        role = Role.Button,
-                        onClick = toggleExpanded,
+                        if (anchorBounds.value != bounds) anchorBounds.value = bounds
+                        val root = coordinates.findRootCoordinates().size
+                        if (rootSize.value != root) rootSize.value = root
+                    }
+                    .padding(horizontal = dropdownConfig.horizontalPadding)
+                    .then(
+                        if (showHeaderSearch) Modifier
+                        else Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = enabled,
+                            role = Role.DropdownList,
+                            onClick = toggleExpanded,
+                        )
                     ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ToggleIconComposable(expanded.value, dropdownConfig.toggleIcon)
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showHeaderSearch) {
+                    Box(Modifier.weight(1f)) {
+                        SearchArea(searchQuery, searchSettings, showInlineClear = false)
+                    }
+                } else {
+                    DropdownHeaderContent(
+                        itemContentConfig = itemContentConfig,
+                        selectedItem = selectedItem,
+                        selectedItems = selectedItems,
+                        selection = selection,
+                        placeholder = dropdownConfig.headerPlaceholder,
+                        itemKey = dropdownConfig.reorderKey,
+                        popupOpen = expanded.value,
+                    )
+                }
+                Spacer(Modifier.width(5.dp))
+
+                val headerTrailing = dropdownConfig.headerTrailing
+                if (headerTrailing != null) {
+                    headerTrailing(expanded.value, toggleExpanded)
+                    return@Row
+                }
+
+                val showClearInsteadOfChevron = showHeaderSearch && searchQuery.value.isNotEmpty()
+                if (showClearInsteadOfChevron) {
+                    Box(
+                        modifier = Modifier.size(20.dp).clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                        ) {
+                            searchQuery.value = ""
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(searchSettings.clearSearchIcon.iconDrawable),
+                            contentDescription = searchSettings.clearSearchIcon.contentDescription,
+                            tint = dropdownConfig.toggleIcon.iconTintColor ?: LocalContentColor.current,
+                            modifier = Modifier.size(dropdownConfig.toggleIcon.iconSize),
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier.size(20.dp).clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = enabled,
+                            role = Role.Button,
+                            onClick = toggleExpanded,
+                        ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ToggleIconComposable(expanded.value, dropdownConfig.toggleIcon)
+                    }
                 }
             }
         }

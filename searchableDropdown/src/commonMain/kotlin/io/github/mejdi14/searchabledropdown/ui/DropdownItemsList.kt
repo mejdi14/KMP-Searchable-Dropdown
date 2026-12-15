@@ -70,6 +70,7 @@ internal fun <T : Any> DropdownItemsList(
     itemContentConfig: ItemContentConfig<T>,
     dropdownConfig: DropdownConfig<T>,
     selection: MultipleSelection<T>,
+    surfaceColor: Color,
     canReorder: Boolean = false,
     onMove: (from: Int, to: Int) -> Unit = { _, _ -> },
 ) {
@@ -77,7 +78,7 @@ internal fun <T : Any> DropdownItemsList(
     val currentItems by rememberUpdatedState(filteredItems)
     val currentListener by rememberUpdatedState(dropdownConfig.dropdownActionListener)
 
-    val dragTint = dropdownConfig.dragTintColor ?: draggedRowTint(dropdownConfig.contentBackgroundColor)
+    val dragTint = dropdownConfig.dragTintColor ?: draggedRowTint(surfaceColor)
 
     val draggingItem = remember { mutableStateOf<T?>(null) }
     val draggingIndex = remember { mutableStateOf(-1) }

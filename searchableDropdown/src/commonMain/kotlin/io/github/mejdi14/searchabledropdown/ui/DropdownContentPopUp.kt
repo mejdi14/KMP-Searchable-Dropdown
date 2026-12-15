@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +63,10 @@ internal fun <T : Any> DropdownContentPopUp(
     openAbove: Boolean,
     visible: Boolean,
 ) {
+    val colors = surfaceColors(
+        configuredBackground = dropdownConfig.contentBackgroundColor,
+        drawnByCaller = dropdownConfig.contentContainer != null,
+    )
     val visibleState = remember { MutableTransitionState(false) }
     visibleState.targetState = visible
 
@@ -172,6 +177,7 @@ internal fun <T : Any> DropdownContentPopUp(
                     itemContentConfig = itemContentConfig,
                     dropdownConfig = dropdownConfig,
                     selection = selection,
+                    surfaceColor = colors.background,
                     canReorder = canReorder,
                     onMove = onMove,
                 )
@@ -202,7 +208,7 @@ internal fun <T : Any> DropdownContentPopUp(
                             )
                         } else Modifier
                     )
-                    .background(dropdownConfig.contentBackgroundColor, dropdownConfig.shape)
+                    .background(colors.background, dropdownConfig.shape)
                     .then(
                         dropdownConfig.borderBrush?.let {
                             Modifier.border(dropdownConfig.borderWidth, it, dropdownConfig.shape)
@@ -252,12 +258,15 @@ internal fun <T : Any> DropdownContentPopUp(
                 enter = dropdownConfig.popupAnimation.enterTransition(openAbove, density, items.size),
                 exit = dropdownConfig.popupAnimation.exitTransition(openAbove, density, items.size),
             ) {
-                CompositionLocalProvider(LocalPopupTransition provides transition) {
+                CompositionLocalProvider(
+                    LocalPopupTransition provides transition,
+                    LocalContentColor provides colors.content,
+                ) {
                     Box(
                         popupRevealModifier(
                             animation = dropdownConfig.popupAnimation,
                             openAbove = openAbove,
-                            surface = dropdownConfig.contentBackgroundColor,
+                            surface = colors.background,
                             popupShape = dropdownConfig.shape,
                         ),
                     ) {
