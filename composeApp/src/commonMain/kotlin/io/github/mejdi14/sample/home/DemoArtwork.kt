@@ -63,6 +63,7 @@ private fun DrawScope.motif(route: String, p: ArtPalette) {
         "reorder" -> reorder(p)
         "placement" -> placement(p)
         "profile_menu" -> profileMenu(p)
+        "file_menu" -> fileMenu(p)
         "command_palette" -> commandPalette(p)
         "pill_navbar" -> pillNavbar(p)
         "stack_picker" -> stackPicker(p)
@@ -430,4 +431,46 @@ private fun DrawScope.profileMenu(p: ArtPalette) {
         size = Size(card.width * 0.2f, size.height * 0.04f),
         cornerRadius = CornerRadius(size.height * 0.02f),
     )
+}
+
+private fun DrawScope.fileMenu(p: ArtPalette) {
+    val button = Rect(
+        offset = Offset(size.width * 0.1f, size.height * 0.16f),
+        size = Size(size.width * 0.22f, size.height * 0.12f),
+    )
+    paper(button)
+    bar(p, Offset(button.left + button.width * 0.25f, button.center.y - size.height * 0.015f), button.width * 0.5f)
+
+    val menu = Rect(
+        offset = Offset(button.left, size.height * 0.33f),
+        size = Size(size.width * 0.4f, size.height * 0.46f),
+    )
+    paper(menu, alpha = 0.9f)
+    val openRow = Rect(
+        offset = Offset(menu.left + menu.width * 0.06f, menu.top + menu.height * 0.32f),
+        size = Size(menu.width * 0.88f, menu.height * 0.2f),
+    )
+    drawRoundRect(
+        color = p.a1.copy(alpha = 0.35f),
+        topLeft = openRow.topLeft,
+        size = openRow.size,
+        cornerRadius = CornerRadius(size.height * 0.025f),
+    )
+    repeat(4) { i ->
+        val y = menu.top + menu.height * (0.16f + i * 0.22f)
+        bar(p, Offset(menu.left + menu.width * 0.14f, y), menu.width * (0.42f + (i % 2) * 0.1f))
+    }
+    val chevronReach = size.height * 0.016f
+    val chevronTip = Offset(openRow.right - openRow.width * 0.08f, openRow.center.y)
+    repeat(2) { i ->
+        val end = chevronTip + Offset(-chevronReach, if (i == 0) -chevronReach else chevronReach)
+        drawLine(p.ink, chevronTip, end, chevronReach * 0.6f, StrokeCap.Round)
+    }
+
+    val flyout = Rect(
+        offset = Offset(menu.right + size.width * 0.03f, openRow.top),
+        size = Size(size.width * 0.36f, size.height * 0.36f),
+    )
+    paper(flyout, alpha = 0.9f)
+    rows(p, flyout, 3, top = 0.2f, span = 0.72f)
 }

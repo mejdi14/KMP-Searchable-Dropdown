@@ -107,6 +107,13 @@ val dropdownDemos: List<DropdownDemo> = listOf(
         screen = { ProfileMenuPage() },
     ),
     DropdownDemo(
+        route = "file_menu",
+        category = "Custom",
+        title = "File menu",
+        subtitle = "Nested items open in flyout panels",
+        screen = { FileMenuPage() },
+    ),
+    DropdownDemo(
         route = "command_palette",
         category = "Custom",
         title = "Command palette",
