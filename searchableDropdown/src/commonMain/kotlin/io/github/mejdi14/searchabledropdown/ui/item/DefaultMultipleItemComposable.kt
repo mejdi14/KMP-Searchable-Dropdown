@@ -24,28 +24,34 @@ internal fun <T : Any> DefaultMultipleItemComposable(
     defaultDropdownItem: DefaultDropdownItem<T>,
     options: MultipleItemOptions,
     selection: MultipleSelection<T>,
+    isEnabled: Boolean = true,
+    isParent: Boolean = false,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(
-                value = selection.isSelected(item),
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Checkbox,
-                onValueChange = { selection.toggle(item) },
+            .then(
+                if (isParent) Modifier
+                else Modifier.toggleable(
+                    value = selection.isSelected(item),
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = isEnabled,
+                    role = Role.Checkbox,
+                    onValueChange = { selection.toggle(item) },
+                )
             )
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (options.defaultSelectorPosition == DefaultSelectorPosition.START) {
-            DefaultCheckboxComposable(selection, item, options)
+            SelectorSlot(isHidden = isParent) { DefaultCheckboxComposable(selection, item, options) }
             Spacer(Modifier.width(14.dp))
         }
         DefaultItemBodyComposable<T>(item, defaultDropdownItem)
         if (options.defaultSelectorPosition == DefaultSelectorPosition.END) {
             Spacer(Modifier.width(14.dp))
-            DefaultCheckboxComposable(selection, item, options)
+            SelectorSlot(isHidden = isParent) { DefaultCheckboxComposable(selection, item, options) }
         }
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.material.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,13 @@ import io.github.mejdi14.searchabledropdown.helper.uniqueKeys
 import io.github.mejdi14.searchabledropdown.ui.item.CustomMultipleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultMultipleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
+import io.github.mejdi14.searchabledropdown.ui.item.RedirectedSelectionListener
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsGroupDivider
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsListContext
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsListPadding
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsRow
+import io.github.mejdi14.searchabledropdown.ui.subitems.hasDividerBefore
+import io.github.mejdi14.searchabledropdown.ui.subitems.subItemsList
 
 private const val MAX_AUTO_SCROLL = 20f
 
@@ -67,6 +75,10 @@ private fun draggedRowTint(background: Color): Color {
 }
 
 @Composable
+internal fun DropdownConfig<*>.highlightedRowColor(): Color =
+    highlightedItemBackgroundColor ?: LocalContentColor.current.copy(alpha = HIGHLIGHT_ALPHA)
+
+@Composable
 internal fun <T : Any> DropdownItemsList(
     filteredItems: List<T>,
     selectedItem: MutableState<T?>,
@@ -78,15 +90,19 @@ internal fun <T : Any> DropdownItemsList(
     surfaceColor: Color,
     canReorder: Boolean = false,
     onMove: (from: Int, to: Int) -> Unit = { _, _ -> },
+    subItems: SubItemsListContext<T>? = null,
 ) {
     val listState = rememberLazyListState()
+    val currentSubItems by rememberUpdatedState(subItems)
+    if (subItems != null) {
+        SideEffect { subItems.geometry.listState = listState }
+    }
     val currentItems by rememberUpdatedState(filteredItems)
     val currentListener by rememberUpdatedState(dropdownConfig.dropdownActionListener)
 
     val dragTint = dropdownConfig.dragTintColor ?: draggedRowTint(surfaceColor)
 
-    val highlightColor = dropdownConfig.highlightedItemBackgroundColor
-        ?: LocalContentColor.current.copy(alpha = HIGHLIGHT_ALPHA)
+    val highlightColor = dropdownConfig.highlightedRowColor()
     LaunchedEffect(highlightedIndex) {
         if (highlightedIndex in filteredItems.indices) listState.scrollIntoView(highlightedIndex)
     }
@@ -184,6 +200,7 @@ internal fun <T : Any> DropdownItemsList(
                 val grabbedItem = currentItems.getOrNull(hit.index) ?: return@awaitEachGesture
                 draggingIndex.value = hit.index
                 draggingItem.value = grabbedItem
+                currentSubItems?.state?.closeAll()
                 currentListener.onDragStart(grabbedItem)
                 pointerY.value = longPress.position.y
 
@@ -208,17 +225,21 @@ internal fun <T : Any> DropdownItemsList(
         Modifier
     }
 
-    Box(Modifier.fillMaxWidth()) {
+    val subItemsModifier =
+        if (subItems != null) Modifier.subItemsList(subItems, filteredItems, listState, highlightColor) else Modifier
+    val listPadding = if (subItems != null) Modifier.padding(vertical = SubItemsListPadding) else Modifier
+
+    Box(Modifier.fillMaxWidth().then(subItemsModifier)) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxWidth().then(reorderModifier),
+        modifier = Modifier.fillMaxWidth().then(listPadding).then(reorderModifier),
     ) {
         itemsIndexed(filteredItems, key = itemKey) { index, item ->
             val isSelected = item == selectedItem.value
             val isDragging = canReorder && item == draggingItem.value
 
             val clickModifier =
-                if (dropdownConfig.withItemSelection && itemContentConfig is SingleItemContentConfig) {
+                if (subItems == null && dropdownConfig.withItemSelection && itemContentConfig is SingleItemContentConfig) {
                     Modifier.selectable(selected = isSelected) { onItemActivate(item) }
                 } else {
                     Modifier
@@ -228,6 +249,9 @@ internal fun <T : Any> DropdownItemsList(
             val staggeredProgress = rememberStaggeredProgress(staggered, index, filteredItems.lastIndex)
 
             val rowContent: @Composable () -> Unit = {
+                if (subItems?.hasDividerBefore(item, index) == true) {
+                    SubItemsGroupDivider(dropdownConfig.horizontalPadding)
+                }
                 Box(
                     Modifier
                         .staggeredReveal(staggered, staggeredProgress)
@@ -254,7 +278,7 @@ internal fun <T : Any> DropdownItemsList(
                         .background(
                             when {
                                 isDragging -> dragTint
-                                isSelected -> dropdownConfig.selectedItemBackgroundColor
+                                isSelected && subItems == null -> dropdownConfig.selectedItemBackgroundColor
                                 else -> Color.Transparent
                             }
                         )
@@ -262,13 +286,26 @@ internal fun <T : Any> DropdownItemsList(
                         .then(clickModifier)
                 ) {
 
-                    Box(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
-                        when (itemContentConfig) {
-                            is SingleItemContentConfig ->
-                                SingleItemRow(item, selectedItem.value, itemContentConfig)
+                    if (subItems != null) {
+                        SubItemsRow(
+                            item = item,
+                            index = index,
+                            context = subItems,
+                            itemContentConfig = itemContentConfig,
+                            dropdownConfig = dropdownConfig,
+                            selection = selection,
+                            selectedItem = selectedItem,
+                            onItemActivate = onItemActivate,
+                        )
+                    } else {
+                        Box(Modifier.padding(horizontal = dropdownConfig.horizontalPadding)) {
+                            when (itemContentConfig) {
+                                is SingleItemContentConfig ->
+                                    SingleItemRow(item, selectedItem.value, itemContentConfig)
 
-                            is MultipleItemContentConfig ->
-                                MultipleItemRow(item, itemContentConfig, selection)
+                                is MultipleItemContentConfig ->
+                                    MultipleItemRow(item, itemContentConfig, selection)
+                            }
                         }
                     }
                     if (isDragging && dropdownConfig.showDragIcon) {
@@ -306,7 +343,7 @@ internal fun <T : Any> DropdownItemsList(
 }
 
 @Composable
-private fun VerticalScrollIndicator(
+internal fun VerticalScrollIndicator(
     listState: LazyListState,
     color: Color,
     modifier: Modifier,
@@ -343,7 +380,7 @@ private fun VerticalScrollIndicator(
 }
 
 @Composable
-private fun <T : Any> SingleItemRow(
+internal fun <T : Any> SingleItemRow(
     item: T,
     selected: T?,
     config: SingleItemContentConfig<T>,
@@ -355,19 +392,35 @@ private fun <T : Any> SingleItemRow(
 }
 
 @Composable
-private fun <T : Any> MultipleItemRow(
+internal fun <T : Any> MultipleItemRow(
     item: T,
     config: MultipleItemContentConfig<T>,
     selection: MultipleSelection<T>,
+    isEnabled: Boolean = true,
+    onParentClick: (() -> Unit)? = null,
 ) {
-    Box(Modifier.alpha(if (selection.isBlocked(item)) LIMIT_REACHED_ALPHA else 1f)) {
+    val isParent = onParentClick != null
+    val isLimitReached = !isParent && selection.isBlocked(item)
+    Box(Modifier.alpha(if (isLimitReached) LIMIT_REACHED_ALPHA else 1f)) {
         when (config) {
             is MultipleItemContentConfig.Custom -> {
+                val listener = if (isEnabled && !isParent) {
+                    selection
+                } else {
+                    RedirectedSelectionListener(selection) { if (isEnabled) onParentClick?.invoke() }
+                }
                 val bodyContent = @Composable {
-                    config.content(item, selection.isSelected(item), selection)
+                    config.content(item, selection.isSelected(item), listener)
                 }
                 if (config.options.useDefaultSelector) {
-                    CustomMultipleItemComposable(item, config.options, selection, bodyContent)
+                    CustomMultipleItemComposable(
+                        item = item,
+                        options = config.options,
+                        selection = selection,
+                        isEnabled = isEnabled,
+                        isParent = isParent,
+                        bodyContent = bodyContent,
+                    )
                 } else {
                     bodyContent()
                 }
@@ -378,6 +431,8 @@ private fun <T : Any> MultipleItemRow(
                 config.defaultItemCustomization,
                 config.options,
                 selection,
+                isEnabled = isEnabled,
+                isParent = isParent,
             )
         }
     }

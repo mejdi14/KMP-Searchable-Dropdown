@@ -34,9 +34,11 @@ internal fun <T : Any> CustomMultipleItemComposable(
     item: T,
     options: MultipleItemOptions,
     selection: MultipleSelection<T>,
+    isEnabled: Boolean = true,
+    isParent: Boolean = false,
     bodyContent: @Composable () -> Unit
 ) {
-    val selected = selection.isSelected(item)
+    val selected = !isParent && selection.isSelected(item)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -47,24 +49,28 @@ internal fun <T : Any> CustomMultipleItemComposable(
                     Modifier.background(options.selectedBackgroundColor)
                 else Modifier
             )
-            .toggleable(
-                value = selected,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Checkbox,
-                onValueChange = { selection.toggle(item) },
+            .then(
+                if (isParent) Modifier
+                else Modifier.toggleable(
+                    value = selected,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = isEnabled,
+                    role = Role.Checkbox,
+                    onValueChange = { selection.toggle(item) },
+                )
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (options.defaultSelectorPosition == DefaultSelectorPosition.START) {
-            SelectorIndicator(selected, options)
+            SelectorSlot(isHidden = isParent) { SelectorIndicator(selected, options) }
             Spacer(Modifier.width(14.dp))
         }
         Box(Modifier.weight(1f)) { bodyContent() }
         if (options.defaultSelectorPosition == DefaultSelectorPosition.END) {
             Spacer(Modifier.width(14.dp))
-            SelectorIndicator(selected, options)
+            SelectorSlot(isHidden = isParent) { SelectorIndicator(selected, options) }
         }
     }
 }

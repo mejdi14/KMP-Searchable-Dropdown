@@ -30,19 +30,10 @@ internal class KeyboardNavigation<T>(
     private fun moveOnKeyDown(event: KeyEvent, step: Int): Boolean {
         if (items.none(isReachable)) return false
         if (event.type == KeyEventType.KeyDown) {
-            nextReachableIndex(step)?.let { highlightedIndex.value = it }
+            val current = highlightedIndex.value.takeIf { it in items.indices } ?: startIndex
+            nextReachableIndex(items, current, step, isReachable)?.let { highlightedIndex.value = it }
         }
         return true
-    }
-
-    private fun nextReachableIndex(step: Int): Int? {
-        val current = highlightedIndex.value.takeIf { it in items.indices } ?: startIndex
-        var index = if (current == NO_HIGHLIGHT && step < 0) items.lastIndex else current + step
-        while (index in items.indices) {
-            if (isReachable(items[index])) return index
-            index += step
-        }
-        return current.takeIf { it in items.indices && isReachable(items[it]) }
     }
 
     private fun activateOnKeyUp(event: KeyEvent): Boolean {
@@ -56,6 +47,20 @@ internal class KeyboardNavigation<T>(
         onDismiss()
         return true
     }
+}
+
+internal fun <T> nextReachableIndex(
+    items: List<T>,
+    current: Int,
+    step: Int,
+    isReachable: (T) -> Boolean,
+): Int? {
+    var index = if (current == NO_HIGHLIGHT && step < 0) items.lastIndex else current + step
+    while (index in items.indices) {
+        if (isReachable(items[index])) return index
+        index += step
+    }
+    return current.takeIf { it in items.indices && isReachable(items[it]) }
 }
 
 internal suspend fun LazyListState.scrollIntoView(index: Int) {

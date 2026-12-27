@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -47,9 +48,11 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.mejdi14.searchabledropdown.data.DropdownConfig
 import io.github.mejdi14.searchabledropdown.data.PopupPlacement
@@ -66,6 +69,8 @@ import io.github.mejdi14.searchabledropdown.helper.uniqueKeys
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultHeaderChip
 import io.github.mejdi14.searchabledropdown.ui.item.DefaultSingleItemComposable
 import io.github.mejdi14.searchabledropdown.ui.search.SearchArea
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsKeyboardNavigation
+import io.github.mejdi14.searchabledropdown.ui.subitems.rememberSubItemsState
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.roundToInt
@@ -192,24 +197,49 @@ fun <T : Any> SearchableDropdown(
         }
     }
 
+    val subItemsState = dropdownConfig.subItemsConfig?.let { subItemsConfig ->
+        rememberSubItemsState(subItemsConfig, filteredItems, searchQuery.value, expanded.value)
+    }
+    val windowArea =
+        if (subItemsState != null) safeWindowArea(rootSize.value) else IntRect.Zero
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    val isSelectable: (T) -> Boolean = { item ->
+        when (itemContentConfig) {
+            is SingleItemContentConfig -> dropdownConfig.withItemSelection
+            is MultipleItemContentConfig ->
+                itemContentConfig.selectionAnimation !is SelectionAnimation.CircularTransfer ||
+                    !selection.isSelected(item)
+        }
+    }
+
     val highlightedIndex = remember { mutableStateOf(NO_HIGHLIGHT) }
     LaunchedEffect(expanded.value, searchQuery.value) { highlightedIndex.value = NO_HIGHLIGHT }
     val onListKeyEvent: (KeyEvent) -> Boolean = { event ->
-        expanded.value && KeyboardNavigation(
-            highlightedIndex = highlightedIndex,
-            items = filteredItems,
-            startIndex = filteredItems.indexOf(selectedItem.value),
-            isReachable = { item ->
-                when (itemContentConfig) {
-                    is SingleItemContentConfig -> dropdownConfig.withItemSelection
-                    is MultipleItemContentConfig ->
-                        itemContentConfig.selectionAnimation !is SelectionAnimation.CircularTransfer ||
-                            !selection.isSelected(item)
-                }
-            },
-            onActivate = onItemActivate,
-            onDismiss = { expanded.value = false },
-        ).onKeyEvent(event)
+        when {
+            !expanded.value -> false
+
+            subItemsState != null -> SubItemsKeyboardNavigation(
+                state = subItemsState,
+                rootStartIndex = filteredItems.indexOf(selectedItem.value),
+                isRtl = isRtl,
+                isSelectable = { item, depth ->
+                    if (depth == 0) isSelectable(item)
+                    else itemContentConfig is MultipleItemContentConfig || dropdownConfig.withItemSelection
+                },
+                onActivate = onItemActivate,
+                onDismiss = { expanded.value = false },
+            ).onKeyEvent(event)
+
+            else -> KeyboardNavigation(
+                highlightedIndex = highlightedIndex,
+                items = filteredItems,
+                startIndex = filteredItems.indexOf(selectedItem.value),
+                isReachable = isSelectable,
+                onActivate = onItemActivate,
+                onDismiss = { expanded.value = false },
+            ).onKeyEvent(event)
+        }
     }
 
     val headerColors = surfaceColors(dropdownConfig.headerBackgroundColor)
@@ -352,8 +382,25 @@ fun <T : Any> SearchableDropdown(
             windowHeightPx = rootSize.value.height,
             openAbove = openedAbove.value,
             visible = expanded.value && popupReady.value,
+            subItemsState = subItemsState,
+            windowArea = windowArea,
         )
     }
+}
+
+@Composable
+private fun safeWindowArea(windowSize: IntSize): IntRect {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val insets = WindowInsets.safeDrawing
+    val left = insets.getLeft(density, layoutDirection)
+    val top = insets.getTop(density)
+    return IntRect(
+        left = left,
+        top = top,
+        right = (windowSize.width - insets.getRight(density, layoutDirection)).coerceAtLeast(left),
+        bottom = (windowSize.height - insets.getBottom(density)).coerceAtLeast(top),
+    )
 }
 
 @Composable

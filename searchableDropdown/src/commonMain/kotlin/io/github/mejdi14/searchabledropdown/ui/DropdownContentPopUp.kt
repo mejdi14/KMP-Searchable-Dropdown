@@ -22,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,8 +33,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -48,6 +52,12 @@ import io.github.mejdi14.searchabledropdown.data.search.SearchSettings
 import io.github.mejdi14.searchabledropdown.data.selection.ItemContentConfig
 import io.github.mejdi14.searchabledropdown.helper.MultipleSelection
 import io.github.mejdi14.searchabledropdown.ui.search.SearchArea
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsListContext
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsPanelGeometry
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsPanels
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsPanelsScope
+import io.github.mejdi14.searchabledropdown.ui.subitems.SubItemsState
+import io.github.mejdi14.searchabledropdown.ui.subitems.popupPositionInWindow
 
 @Composable
 internal fun <T : Any> DropdownContentPopUp(
@@ -68,6 +78,8 @@ internal fun <T : Any> DropdownContentPopUp(
     windowHeightPx: Int,
     openAbove: Boolean,
     visible: Boolean,
+    subItemsState: SubItemsState<T>? = null,
+    windowArea: IntRect = IntRect.Zero,
 ) {
     val colors = surfaceColors(
         configuredBackground = dropdownConfig.contentBackgroundColor,
@@ -133,6 +145,12 @@ internal fun <T : Any> DropdownContentPopUp(
         )
     }
 
+    val subItemsConfig = dropdownConfig.subItemsConfig
+    val rootGeometry = remember { SubItemsPanelGeometry() }
+    val requestedPosition = remember { mutableStateOf(IntOffset.Zero) }
+    val trackPopupFrame = remember { Modifier.onGloballyPositioned { rootGeometry.frame = it } }
+    val popupParent = remember { { rootGeometry.frame } }
+
     val positionProvider = remember(
         anchorLeft, anchorTop, anchorBottom, anchorHeight, sep, imeVisible, openAbove,
         animatedHeightPx, anchorBounds.width, popupWidthPx, popupOffsetPx,
@@ -150,6 +168,7 @@ internal fun <T : Any> DropdownContentPopUp(
             popupWidthPx = popupWidthPx,
             horizontalAlignment = dropdownConfig.popupHorizontalAlignment,
             offsetPx = popupOffsetPx,
+            onPositionRequested = { requestedPosition.value = it },
         )
     }
 
@@ -177,6 +196,17 @@ internal fun <T : Any> DropdownContentPopUp(
                     surfaceColor = colors.background,
                     canReorder = canReorder,
                     onMove = onMove,
+                    subItems = if (subItemsState != null && subItemsConfig != null) {
+                        SubItemsListContext(
+                            state = subItemsState,
+                            config = subItemsConfig,
+                            depth = 0,
+                            geometry = rootGeometry,
+                            showGroupDividers = searchQuery.value.isEmpty(),
+                        )
+                    } else {
+                        null
+                    },
                 )
         }
         dropdownConfig.footer()
@@ -197,21 +227,7 @@ internal fun <T : Any> DropdownContentPopUp(
                 Modifier
                     .heightIn(max = maxContentHeight)
                     .width(popupWidth)
-                    .then(
-                        if (dropdownConfig.dropdownShadow.showShadow) {
-                            Modifier.shadow(
-                                elevation = dropdownConfig.dropdownShadow.elevation,
-                                shape = dropdownConfig.dropdownShadow.shape
-                            )
-                        } else Modifier
-                    )
-                    .background(colors.background, dropdownConfig.shape)
-                    .then(
-                        dropdownConfig.borderBrush?.let {
-                            Modifier.border(dropdownConfig.borderWidth, it, dropdownConfig.shape)
-                        } ?: Modifier
-                    )
-                    .clip(dropdownConfig.shape)
+                    .dropdownSurface(dropdownConfig, colors.background)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -244,6 +260,7 @@ internal fun <T : Any> DropdownContentPopUp(
         }
         Box(
             modifier = Modifier
+                .then(if (subItemsState != null) trackPopupFrame else Modifier)
                 .focusRequester(popupFocusRequester)
                 .onPreviewKeyEvent(onKeyEvent)
                 .focusTarget()
@@ -281,9 +298,51 @@ internal fun <T : Any> DropdownContentPopUp(
                     }
                 }
             }
+            if (subItemsState != null && subItemsConfig != null) {
+                val rootOrigin = rootGeometry.frame?.takeIf { it.isAttached }
+                    ?.let { popupPositionInWindow(it, requestedPosition.value) }
+                SideEffect {
+                    rootGeometry.frameOrigin = rootOrigin
+                    rootGeometry.panelLeft = rootOrigin?.x ?: 0
+                    rootGeometry.panelWidth = popupWidthPx
+                }
+                SubItemsPanels(
+                    scope = SubItemsPanelsScope(
+                        state = subItemsState,
+                        config = subItemsConfig,
+                        dropdownConfig = dropdownConfig,
+                        itemContentConfig = itemContentConfig,
+                        selection = selection,
+                        selectedItem = selectedItem,
+                        onItemActivate = onItemActivate,
+                        colors = colors,
+                        windowArea = windowArea,
+                        canOpen = visible && visibleState.isIdle && rootOrigin != null,
+                        popupParent = popupParent,
+                    ),
+                    parent = rootGeometry,
+                )
+            }
         }
     }
 }
+
+internal fun Modifier.dropdownSurface(dropdownConfig: DropdownConfig<*>, background: Color): Modifier = this
+    .then(
+        if (dropdownConfig.dropdownShadow.showShadow) {
+            Modifier.shadow(
+                elevation = dropdownConfig.dropdownShadow.elevation,
+                shape = dropdownConfig.dropdownShadow.shape
+            )
+        } else Modifier
+    )
+    .background(background, dropdownConfig.shape)
+    .then(
+        dropdownConfig.borderBrush?.let {
+            Modifier.border(dropdownConfig.borderWidth, it, dropdownConfig.shape)
+        } ?: Modifier
+    )
+    .clip(dropdownConfig.shape)
 
 private class DropdownPopupPositionProvider(
     private val anchorLeftPx: Int,
@@ -297,6 +356,7 @@ private class DropdownPopupPositionProvider(
     private val popupWidthPx: Int,
     private val horizontalAlignment: Alignment.Horizontal,
     private val offsetPx: IntOffset,
+    private val onPositionRequested: (IntOffset) -> Unit,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -312,6 +372,8 @@ private class DropdownPopupPositionProvider(
         }
         val alignedX = anchorLeftPx +
                 horizontalAlignment.align(popupWidthPx, anchorWidthPx, layoutDirection)
-        return IntOffset(x = alignedX + offsetPx.x, y = y + offsetPx.y)
+        val position = IntOffset(x = alignedX + offsetPx.x, y = y + offsetPx.y)
+        onPositionRequested(position)
+        return position
     }
 }
