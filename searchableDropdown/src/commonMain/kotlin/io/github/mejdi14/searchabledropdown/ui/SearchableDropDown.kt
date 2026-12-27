@@ -169,13 +169,14 @@ fun <T : Any> SearchableDropdown(
     val searchInHeader = searchSettings.searchEnabled && searchSettings.searchLocation == SearchLocation.HEADER
     val showHeaderSearch = searchInHeader && expanded.value
 
-    val filteredItems by remember(displayedItems, searchSettings, itemContentConfig) {
+    val filteredItems by remember(displayedItems, searchSettings, itemContentConfig, dropdownConfig.subItemsConfig) {
         derivedStateOf {
             filterOperation(
                 query = searchQuery.value,
                 items = displayedItems,
                 searchSettings = searchSettings,
                 fallbackProperties = itemContentConfig.defaultSearchProperties(),
+                subItems = dropdownConfig.subItemsConfig?.subItems,
             )
         }
     }

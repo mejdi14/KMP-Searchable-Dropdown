@@ -77,5 +77,7 @@ data class DropdownConfig<T>(
 
     val popupAnimation: PopupAnimation = PopupAnimation.None,
 
-    val contentContainer: (@Composable (modifier: Modifier, content: @Composable () -> Unit) -> Unit)? = null
+    val contentContainer: (@Composable (modifier: Modifier, content: @Composable () -> Unit) -> Unit)? = null,
+
+    val subItemsConfig: SubItemsConfig<T>? = null,
 )

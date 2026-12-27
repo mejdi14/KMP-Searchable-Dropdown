@@ -37,11 +37,13 @@ internal fun <T : Any> filterOperation(
     items: List<T>,
     searchSettings: SearchSettings<T>,
     fallbackProperties: List<KProperty1<T, *>> = emptyList(),
+    subItems: ((T) -> List<T>)? = null,
 ): List<T> {
     if (query.isEmpty()) return items
     val matcher = queryMatcher(query, searchSettings.searchType, searchSettings.ignoreCase)
     val properties = searchSettings.searchProperties.ifEmpty { fallbackProperties }
-    return items.filter { item ->
+    val searchedItems = if (subItems == null) items else items.withDescendants(subItems)
+    return searchedItems.filter { item ->
         if (properties.isEmpty()) {
             matcher.matches(item.toString())
         } else {
@@ -51,4 +53,14 @@ internal fun <T : Any> filterOperation(
             }
         }
     }
+}
+
+internal fun <T> List<T>.withDescendants(subItems: (T) -> List<T>): List<T> = buildList {
+    fun addDepthFirst(items: List<T>) {
+        items.forEach { item ->
+            add(item)
+            addDepthFirst(subItems(item))
+        }
+    }
+    addDepthFirst(this@withDescendants)
 }
