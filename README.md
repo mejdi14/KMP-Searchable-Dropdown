@@ -124,6 +124,9 @@ While the dropdown is open, the up and down arrows move through the items, Enter
 and Escape closes the popup. This works from the search field as well as without search. Multi-select stays
 open so you can keep picking.
 
+With [sub items](#sub-items), Right or Enter opens the highlighted item's panel, Left goes back to the parent
+and Escape closes one level at a time. Left and Right are mirrored in right-to-left layouts.
+
 ## Platform notes
 
 - Everything works on all four targets.
@@ -231,6 +234,11 @@ A themed avatar menu with staggered items and a sun/moon theme toggle.
 
 <!-- demo-video: profile_menu -->
 
+### File menu
+A compact File button whose Share and Export items open nested flyout panels.
+
+<!-- demo-video: file_menu -->
+
 ### Command palette
 Grouped sections, live file search and a toast on run.
 
@@ -302,6 +310,7 @@ A compact capsule that expands into a searchable list.
 | `dismissOnOutsideTap` | `Boolean` | `true` | Tapping outside closes the popup. |
 | `popupAnimation` | `PopupAnimation` | `None` | How the popup reveals and hides. |
 | `contentContainer` | `(@Composable (Modifier, content) -> Unit)?` | `null` | Wrap the popup card in your own container. |
+| `subItemsConfig` | `SubItemsConfig<T>?` | `null` | Lets items open nested panels. See [Sub items](#sub-items). |
 
 ## Colours and dark themes
 
@@ -334,6 +343,66 @@ DropdownConfig(
     popupAnimation = PopupAnimation.Cascade(stepMillis = 70, itemDurationMillis = 450)
 )
 ```
+
+## Sub items
+
+Set `DropdownConfig(subItemsConfig = …)` to let items open more items in flyout panels, to any depth. Tell the
+library where an item's children are, and it handles the rest:
+
+```kotlin
+data class MenuEntry(
+    val label: String,
+    val enabled: Boolean = true,
+    val children: List<MenuEntry> = emptyList(),
+)
+
+val menuEntries = listOf(
+    MenuEntry("New file"),
+    MenuEntry("Share", children = listOf(MenuEntry("Copy link"), MenuEntry("Message", enabled = false))),
+    MenuEntry("Export", children = listOf(MenuEntry("PDF"), MenuEntry("Markdown"))),
+)
+
+@Composable
+fun FileMenu() {
+    SearchableDropdown(
+        items = menuEntries,
+        itemContentConfig = SingleItemContentConfig.Default(DefaultDropdownItem(title = MenuEntry::label)),
+        dropdownConfig = DropdownConfig(
+            popupWidth = 220.dp,
+            subItemsConfig = SubItemsConfig(
+                subItems = { it.children },
+                itemEnabled = { it.enabled },
+                panelWidth = 220.dp,
+            ),
+        ),
+    )
+}
+```
+
+Panels open on hover with a mouse, on tap with touch, and from the [keyboard](#keyboard).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `subItems` | `(T) -> List<T>` | required | The children of an item. An empty list makes it a regular item. |
+| `itemEnabled` | `(T) -> Boolean` | `{ true }` | Disabled rows are dimmed and can't be picked or opened. |
+| `startsGroup` | `(T) -> Boolean` | `{ false }` | Draws a divider above the item. Hidden while searching. |
+| `highlightColor` | `(T) -> Color?` | `{ null }` | Highlight colour for an item. `null` uses `highlightedItemBackgroundColor`. |
+| `highlightShape` | `Shape` | `RoundedCornerShape(10.dp)` | Shape of the highlight that slides between rows. |
+| `panelWidth` | `Dp?` | `null` | Width of the nested panels. Defaults to the parent panel's width. |
+| `panelSpacing` | `Dp` | `4.dp` | Gap between a panel and its parent. |
+| `openDelayMillis` | `Int` | `80` | How long to hover an item before its panel opens. |
+| `closeDelayMillis` | `Int` | `250` | How long a panel stays open after the pointer moves to another row. |
+| `animationMillis` | `Int` | `260` | Duration of the panel animation. |
+| `expandIndicator` | `@Composable (item: T, expanded: Boolean) -> Unit` | chevron | Drawn at the end of rows that have children. |
+
+- Items with children only open their panel. They are never selected.
+- Search covers every level and lists the matches together.
+- Panels open beside their parent, flip to the other side when there is no room, and overlay the parent when
+  neither side fits. If the header is wide, set `popupWidth` and `panelWidth` to leave room beside the popup.
+- `maxHeight` caps each panel as well as the popup.
+- Selection compares items by equality, so equal items under two parents share their selected state. Give them
+  an id to tell them apart.
+- Keep the `items` list stable, for example with `remember` or data classes. Changing it closes the open panels.
 
 ## Item content
 
